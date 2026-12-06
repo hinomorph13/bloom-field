@@ -160,58 +160,118 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
         group.position.copy(pos);
         group.userData = { flowerData, phase: idx * 1.7, bounce: 0 };
 
-        const palettes = new Array(
-            { petal: 0xfffbeb, center: 0xf59e0b, n: 9 },
-            { petal: 0xf43f5e, center: 0x1e1b4b, n: 6 },
-            { petal: 0x60a5fa, center: 0xfef08a, n: 6 },
-            { petal: 0xfbbf24, center: 0x78350f, n: 7 },
-            { petal: 0xe879f9, center: 0xfef9c3, n: 8 }
+        // 5 разных видов полевых цветов (форма + природная палитра)
+        const speciesList = new Array(
+            { type: 'daisy',     petal: 0xfffbeb, center: 0xf59e0b }, // Белая ромашка
+            { type: 'poppy',     petal: 0xe11d48, center: 0x1e1b4b }, // Алый мак
+            { type: 'bluebell',  petal: 0x3b82f6, center: 0xfef08a }, // Лесной колокольчик
+            { type: 'lavender',  petal: 0xa855f7, center: 0xd8b4fe }, // Веточка лаванды
+            { type: 'dandelion', petal: 0xfacc15, center: 0xfef9c3 }  // Пушистый одуванчик
         );
-        const col = palettes.at(idx % palettes.length);
-        const stemH = flowerData.message.length >= 25 ? 1.15 : 0.85;
-        const bx = Math.sin(idx * 2.1) * 0.14, bz = Math.cos(idx * 1.7) * 0.14;
+        const sp = speciesList.at(idx % speciesList.length);
+        const stemH = (flowerData.message.length >= 25 ? 1.15 : 0.85) + (idx % 3) * 0.08;
+        const bx = Math.sin(idx * 2.1) * 0.15;
+        const bz = Math.cos(idx * 1.7) * 0.15;
 
+        // Изогнутый живой стебель
         const curve = new THREE.CatmullRomCurve3(new Array(
-            new THREE.Vector3(0, 0, 0), new THREE.Vector3(bx * 0.5, stemH * 0.5, bz * 0.5), new THREE.Vector3(bx, stemH, bz)
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(bx * 0.5, stemH * 0.5, bz * 0.5),
+            new THREE.Vector3(bx, stemH, bz)
         ));
         const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.85 });
-        group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.024, 8, false), stemMat));
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.022, 8, false), stemMat));
 
+        // Прикорневые листья
         const leafGeo = new THREE.SphereGeometry(0.18, 10, 8);
-        leafGeo.scale(0.45, 0.12, 1.8);
+        leafGeo.scale(0.42, 0.12, 1.8);
         const leafMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.8, side: THREE.DoubleSide });
         for (let l = 0; l < 3; l++) {
             const leaf = new THREE.Mesh(leafGeo, leafMat);
             const la = (l / 3) * Math.PI * 2 + idx;
-            leaf.position.set(Math.cos(la) * 0.12 + bx * 0.3, 0.15 + l * 0.18, Math.sin(la) * 0.12 + bz * 0.3);
+            leaf.position.set(Math.cos(la) * 0.11 + bx * 0.25, 0.14 + l * 0.16, Math.sin(la) * 0.11 + bz * 0.25);
             leaf.rotation.set(0.45, -la, 0);
             group.add(leaf);
         }
 
         const head = new THREE.Group();
         head.position.set(bx, stemH, bz);
-        head.rotation.set(0.32, idx * 0.8, bx * 0.5);
-        const centerMesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: col.center, roughness: 0.9 }));
-        centerMesh.scale.set(1, 0.65, 1);
-        head.add(centerMesh);
+        const petalMat = new THREE.MeshStandardMaterial({ color: sp.petal, roughness: 0.68, side: THREE.DoubleSide });
 
-        const petalGeo = new THREE.SphereGeometry(0.14, 12, 10);
-        petalGeo.scale(0.65, 0.15, 1.55);
-        const petalMat = new THREE.MeshStandardMaterial({ color: col.petal, roughness: 0.72, side: THREE.DoubleSide });
-        for (let i = 0; i < col.n; i++) {
-            const pPivot = new THREE.Group();
-            pPivot.rotation.y = (i / col.n) * Math.PI * 2;
-            const petal = new THREE.Mesh(petalGeo, petalMat);
-            petal.position.set(0, 0.03, 0.18);
-            petal.rotation.x = -0.28;
-            pPivot.add(petal);
-            head.add(pPivot);
+        if (sp.type === 'bluebell') {
+            // Колокольчик: поникший купол-чашечка
+            head.rotation.set(0.75, idx * 1.1, 0);
+            const bell = new THREE.Mesh(
+                new THREE.ConeGeometry(0.16, 0.26, 12, 1, true),
+                petalMat
+            );
+            bell.position.y = -0.06;
+            head.add(bell);
+            const stamen = new THREE.Mesh(
+                new THREE.SphereGeometry(0.045, 8, 8),
+                new THREE.MeshStandardMaterial({ color: sp.center })
+            );
+            stamen.position.y = -0.14;
+            head.add(stamen);
+
+        } else if (sp.type === 'lavender') {
+            // Лаванда: вертикальный колосок из множества мелких бутонов
+            for (let k = 0; k < 14; k++) {
+                const bud = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), petalMat);
+                const angle = k * 1.9;
+                const r = 0.055 * (1 - k / 18);
+                bud.position.set(Math.cos(angle) * r, -0.22 + k * 0.032, Math.sin(angle) * r);
+                head.add(bud);
+            }
+
+        } else if (sp.type === 'dandelion') {
+            // Одуванчик: объёмная золотая шапка из двух ярусов лепестков
+            head.rotation.set(0.25, idx * 0.7, 0);
+            const core = new THREE.Mesh(
+                new THREE.SphereGeometry(0.15, 14, 12),
+                petalMat
+            );
+            core.scale.set(1.15, 0.75, 1.15);
+            head.add(core);
+            const fluff = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.17, 1),
+                new THREE.MeshStandardMaterial({ color: sp.center, roughness: 0.9, transparent: true, opacity: 0.55 })
+            );
+            fluff.position.y = 0.03;
+            head.add(fluff);
+
+        } else {
+            // Ромашка (много узких лепестков) или Мак (крупные широкие чашевидные лепестки)
+            head.rotation.set(0.32, idx * 0.8, bx * 0.5);
+            const centerMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(sp.type === 'poppy' ? 0.12 : 0.10, 14, 12),
+                new THREE.MeshStandardMaterial({ color: sp.center, roughness: 0.9 })
+            );
+            centerMesh.scale.set(1, 0.65, 1);
+            head.add(centerMesh);
+
+            const n = sp.type === 'daisy' ? 11 : 5;
+            const petalGeo = new THREE.SphereGeometry(0.14, 12, 10);
+            if (sp.type === 'daisy') petalGeo.scale(0.48, 0.12, 1.65);
+            else petalGeo.scale(1.15, 0.16, 1.35);
+
+            for (let i = 0; i < n; i++) {
+                const pPivot = new THREE.Group();
+                pPivot.rotation.y = (i / n) * Math.PI * 2;
+                const petal = new THREE.Mesh(petalGeo, petalMat);
+                petal.position.set(0, 0.03, sp.type === 'daisy' ? 0.19 : 0.16);
+                petal.rotation.x = sp.type === 'poppy' ? -0.45 : -0.22;
+                pPivot.add(petal);
+                head.add(pPivot);
+            }
         }
+
         group.add(head);
         group.scale.set(0.01, 0.01, 0.01);
         islandGroup.add(group);
         flowerObjects.push(group);
     }
+
 
     return {
         scene, camera, renderer, islandGroup, sunGroup, hemiLight, fogColor, grassMat,
