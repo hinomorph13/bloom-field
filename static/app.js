@@ -69,13 +69,19 @@ function updateEcosystem(count) {
     for (let i = 0; i < Math.min(count, 3); i++) {
         const worm = document.createElement("div");
         worm.className = "worm";
-        worm.innerText = "🪱";
-        worm.style.fontSize = "16px";
-        worm.style.left = (20 + i * 24) + "%";
-        worm.style.top = (25 + i * 18) + "%";
-        worm.style.animationDelay = `${i * 2.5}s`;
+        worm.style.left = (18 + i * 24) + "%";
+        worm.style.top = (26 + i * 18) + "%";
+        worm.style.animationDelay = `${i * 3}s`;
+
+        for (let s = 0; s < 5; s++) {
+            const seg = document.createElement("div");
+            seg.className = "worm-seg";
+            seg.style.animationDelay = `${s * 0.16}s`;
+            worm.appendChild(seg);
+        }
         soilEl.appendChild(worm);
     }
+
     if (count >= 3) {
         for (let i = 0; i < (count >= 6 ? 2 : 1); i++) {
             const bf = document.createElement("div");
