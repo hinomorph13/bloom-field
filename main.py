@@ -26,9 +26,15 @@ async def init_db():
                 owner_id INTEGER NOT NULL,
                 sender_name TEXT,
                 message TEXT NOT NULL,
-                flower_type TEXT NOT NULL
+                flower_type TEXT NOT NULL,
+                pos_x INTEGER DEFAULT 50
             )
         """)
+        # Мягкая миграция для существующей базы, если колонки pos_x еще нет
+        try:
+            await db.execute("ALTER TABLE flowers ADD COLUMN pos_x INTEGER DEFAULT 50")
+        except Exception:
+            pass
         await db.commit()
 
 @asynccontextmanager
@@ -47,14 +53,14 @@ async def cmd_start(message: types.Message):
     if len(args) > 1 and args[1].startswith("field_"):
         target_id = args[1].replace("field_", "")
         url = f"{WEBAPP_URL}?owner={target_id}"
-        btn_text = "💧 Полить поле друга"
-        msg_text = "Друг поделился с тобой своим тихим полем.\nНапиши ему пару теплых слов — и на его земле расцветет живой цветок!"
+        btn_text = "💧 Полить грядку друга"
+        msg_text = "Друг поделился с тобой своей теплой грядкой.\nНапиши ему пару добрых слов — и на его земле расцветет 3D-цветок!"
     else:
         url = f"{WEBAPP_URL}?owner={message.from_user.id}"
-        btn_text = "🌱 Открыть мое поле"
+        btn_text = "🌱 Открыть мою грядку"
         msg_text = (
-            "Привет! Это твое тихое поле.\n"
-            "Когда тебе тяжело — нажми «Позвать» внутри поля и отправь ссылку близким. "
+            "Привет! Это твоя тихая ферма тепла.\n"
+            "Когда тебе тяжело — нажми «Позвать» и отправь ссылку близким. "
             "Каждое теплое слово превратится здесь в живой цветок."
         )
 
@@ -77,13 +83,14 @@ class WaterRequest(BaseModel):
     owner_id: int
     sender_name: str
     message: str
+    pos_x: int = 50
 
 @app.get("/api/field/{owner_id}")
 async def get_field(owner_id: int):
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         cursor = await db.execute(
-            "SELECT id, sender_name, message, flower_type FROM flowers WHERE owner_id = ?",
+            "SELECT id, sender_name, message, flower_type, pos_x FROM flowers WHERE owner_id = ?",
             (owner_id,)
         )
         rows = await cursor.fetchall()
@@ -100,18 +107,19 @@ async def water_field(data: WaterRequest):
         raise HTTPException(status_code=400, detail="Пожалуйста, используйте только бережные слова")
 
     flower_type = "🌸" if len(text) < 30 else ("🌻" if len(text) < 80 else "🌳")
+    safe_pos_x = max(12, min(88, data.pos_x))
 
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute(
-            "INSERT INTO flowers (owner_id, sender_name, message, flower_type) VALUES (?, ?, ?, ?)",
-            (data.owner_id, data.sender_name or "Добрый прохожий", text, flower_type)
+            "INSERT INTO flowers (owner_id, sender_name, message, flower_type, pos_x) VALUES (?, ?, ?, ?, ?)",
+            (data.owner_id, data.sender_name or "Добрый прохожий", text, flower_type, safe_pos_x)
         )
         await db.commit()
 
     try:
         await bot.send_message(
             chat_id=data.owner_id,
-            text=f"💧 Кто-то полил твое поле теплыми словами! Вырос новый росток {flower_type}"
+            text=f"💧 Кто-то полил твою грядку теплыми словами! Вырос новый росток {flower_type}"
         )
     except Exception:
         pass
