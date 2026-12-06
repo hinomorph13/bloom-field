@@ -67,13 +67,13 @@ function updateAtmosphere(count) {
 function updateEcosystem(count) {
     document.querySelectorAll(".worm, .butterfly").forEach(el => el.remove());
     for (let i = 0; i < Math.min(count, 3); i++) {
-        const worm = document.createElementNS("http://w3.org", "svg");
-        worm.setAttribute("class", "worm");
-        worm.setAttribute("viewBox", "0 0 36 12");
+        const worm = document.createElement("div");
+        worm.className = "worm";
+        worm.innerText = "🪱";
+        worm.style.fontSize = "16px";
         worm.style.left = (20 + i * 24) + "%";
         worm.style.top = (25 + i * 18) + "%";
         worm.style.animationDelay = `${i * 2.5}s`;
-        worm.innerHTML = `<path d="M2 8 Q9 2 16 8 T30 8" stroke="#e5989b" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
         soilEl.appendChild(worm);
     }
     if (count >= 3) {
