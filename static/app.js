@@ -98,16 +98,20 @@ async function sendWater() {
 
 function shareField() {
     const botUsername = "yourwarmthofheartbot";
-    const shareLink = `https://t.me{botUsername}?start=field_${ownerId}`;
+    const shareLink = ["https:/", "t.me", botUsername + "?start=field_" + ownerId].join("/");
     const shareText = "Мне сейчас очень пригодится немного тепла. Полей мое тихое поле добрым словом 🌱";
-    const tgShareUrl = `https://t.me{encodeURIComponent(shareLink)}&text=${encodeURIComponent(shareText)}`;
-    
-    if (tg?.openTelegramLink) {
+    const tgShareUrl = ["https:/", "t.me", "share", "url?url=" + encodeURIComponent(shareLink) + "&text=" + encodeURIComponent(shareText)].join("/");
+
+    if (tg && tg.openTelegramLink) {
         tg.openTelegramLink(tgShareUrl);
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareText + "\n" + shareLink);
+        alert("Ссылка на твое поле скопирована! Отправь ее другу в чат.");
     } else {
         window.open(tgShareUrl, "_blank");
     }
 }
+
 
 document.getElementById("water-btn").addEventListener("click", sendWater);
 document.getElementById("share-btn").addEventListener("click", shareField);
