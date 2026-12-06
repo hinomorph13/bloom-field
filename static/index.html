@@ -8,230 +8,109 @@
     <style>
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            margin: 0; padding: 0;
+            margin: 0; padding: 0; height: 100vh; overflow: hidden;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            height: 100vh;
             display: flex; flex-direction: column;
-            /* Небо: сначала пыльно-сумеречное, при расцвете — мягкое утреннее */
-            background: linear-gradient(180deg, #2b211e 0%, #5c4338 60%, #8c6249 100%);
-            color: #f5ebe0;
-            overflow: hidden;
-            transition: background 2s ease;
+            background: #1c1512; color: #f5ebe0; position: relative;
         }
-        body.blooming {
-            background: linear-gradient(180deg, #4facfe 0%, #8fd3f4 60%, #d4fc79 100%);
-            color: #1b4332;
+        .sky-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; transition: opacity 1.8s ease; }
+        .sky-night { background: linear-gradient(180deg, #1b1518 0%, #3d2c2e 55%, #5c4033 100%); opacity: 1; }
+        .sky-dawn { background: linear-gradient(180deg, #3a4a6b 0%, #c97b63 50%, #f4a261 100%); opacity: 0; }
+        .sky-day { background: linear-gradient(180deg, #3898ec 0%, #89cff0 55%, #d8f3dc 100%); opacity: 0; }
+        .sun {
+            position: fixed; right: 14%; bottom: 38%; width: 74px; height: 74px; border-radius: 50%;
+            background: radial-gradient(circle, #fff9c4 0%, #ffd54f 55%, rgba(255,183,77,0) 100%);
+            box-shadow: 0 0 45px 15px rgba(255,224,130,0.55);
+            transform: translateY(140px) scale(0.6); opacity: 0;
+            transition: transform 2s ease, opacity 2s ease; pointer-events: none; z-index: 1;
         }
-
-        /* Верхний заголовок */
-        .header {
-            padding: 14px 20px 6px;
-            text-align: center;
-            z-index: 5;
-        }
+        .header { padding: 14px 20px 6px; text-align: center; z-index: 5; transition: color 1.5s ease; }
+        body.daylight .header { color: #1b4332; }
         .header h1 { margin: 0; font-size: 19px; font-weight: 700; }
-        .subtitle { margin: 4px 0 0; font-size: 13px; opacity: 0.85; }
-
-        /* Облачко с текстом выбранного цветка */
+        .subtitle { margin: 4px 0 0; font-size: 13px; opacity: 0.88; }
         #note-card {
-            width: 88%; max-width: 380px;
-            margin: 8px auto;
-            padding: 10px 14px;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.14);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            text-align: center;
-            font-size: 13.5px;
-            line-height: 1.35;
-            min-height: 42px;
-            display: flex; align-items: center; justify-content: center;
-            z-index: 5;
-            transition: all 0.3s ease;
+            width: 88%; max-width: 380px; margin: 8px auto; padding: 10px 14px; border-radius: 16px;
+            background: rgba(255,255,255,0.14); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2); text-align: center; font-size: 13.5px;
+            min-height: 42px; display: flex; align-items: center; justify-content: center; z-index: 5;
         }
-        body.blooming #note-card {
-            background: rgba(255, 255, 255, 0.72);
-            color: #1b4332;
-            border-color: rgba(255, 255, 255, 0.9);
-        }
-
-        /* Сцена: небо + холм земли */
-        .world {
-            position: relative;
-            flex: 1;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end;
-        }
-
-        /* Холм земли в разрезе */
+        body.daylight #note-card { background: rgba(255,255,255,0.75); color: #1b4332; }
+        .world { position: relative; flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; z-index: 2; }
         .soil-hill {
-            position: relative;
-            width: 116%;
-            left: -8%;
-            height: 58%;
+            position: relative; width: 116%; left: -8%; height: 55%;
             border-radius: 50% 50% 0 0 / 48px 48px 0 0;
-            /* Сухая потрескавшаяся почва */
-            background:
-                radial-gradient(circle at 20% 35%, rgba(0,0,0,0.22) 2px, transparent 3px),
-                radial-gradient(circle at 75% 55%, rgba(0,0,0,0.25) 3px, transparent 4px),
-                radial-gradient(circle at 45% 25%, rgba(255,255,255,0.06) 2px, transparent 3px),
-                linear-gradient(180deg, #6e4e3a 0%, #4a3223 25%, #2e1d13 100%);
-            background-size: 60px 60px, 80px 80px, 50px 50px, 100% 100%;
-            border-top: 6px solid #8c664d;
-            box-shadow: inset 0 12px 24px rgba(0,0,0,0.45), 0 -6px 20px rgba(0,0,0,0.25);
-            cursor: pointer;
-            transition: border-top-color 1.8s ease, background 1.8s ease;
+            background: linear-gradient(180deg, #5c4033 0%, #3e2723 35%, #23140e 100%);
+            box-shadow: inset 0 14px 26px rgba(0,0,0,0.5), 0 -6px 20px rgba(0,0,0,0.25);
+            cursor: pointer; overflow: visible;
         }
-
-        /* Когда поле оживает — верхний слой почвы покрывается зеленым дерном */
-        body.blooming .soil-hill {
-            border-top: 10px solid #2ecc71;
-            background:
-                radial-gradient(circle at 20% 35%, rgba(0,0,0,0.2) 2px, transparent 3px),
-                radial-gradient(circle at 75% 55%, rgba(0,0,0,0.2) 3px, transparent 4px),
-                linear-gradient(180deg, #5d4037 0%, #3e2723 35%, #231510 100%);
-            background-size: 60px 60px, 80px 80px, 100% 100%;
+        .grass-crust {
+            position: absolute; top: -4px; left: 0; right: 0; height: 22px;
+            border-radius: 50% 50% 0 0 / 48px 48px 0 0;
+            border-top: 7px solid #8c664d; transition: border-top-color 1.8s ease; pointer-events: none;
         }
-
-        /* Подсказка прямо на земле, когда она пустая */
         .soil-hint {
-            position: absolute;
-            top: 28%;
-            left: 50%;
-            transform: translateX(-50%);
-            text-align: center;
-            width: 75%;
-            font-size: 13px;
-            color: rgba(245, 235, 224, 0.7);
-            pointer-events: none;
+            position: absolute; top: 30%; left: 50%; transform: translateX(-50%);
+            text-align: center; width: 72%; font-size: 13px; color: rgba(245,235,224,0.72); pointer-events: none;
         }
-
-        /* Посаженное растение (растет прямо из грядки вверх) */
         .plant-slot {
-            position: absolute;
-            bottom: 88%; /* Стоит прямо на кромке земли */
-            transform: translateX(-50%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            cursor: pointer;
-            z-index: 4;
+            position: absolute; bottom: 92%; transform: translateX(-50%);
+            display: flex; flex-direction: column; align-items: center; cursor: pointer; z-index: 4;
             transform-origin: bottom center;
-            animation: sprout 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, breeze 3.5s ease-in-out infinite alternate;
+            animation: growStem 1s ease forwards, breeze 3.8s ease-in-out infinite alternate;
         }
-        .plant-emoji {
-            font-size: 40px;
-            line-height: 1;
-            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
-            transition: transform 0.2s;
-        }
-        .plant-slot:active .plant-emoji { transform: scale(1.25); }
-        .soil-mound {
-            width: 24px;
-            height: 7px;
-            background: #3e2723;
-            border-radius: 50%;
-            margin-top: -3px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-        }
-
-        /* Лунка в месте клика по земле */
+        .plant-svg { width: 54px; height: 82px; overflow: visible; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.25)); }
+        .soil-mound { width: 26px; height: 8px; background: #2b1911; border-radius: 50%; margin-top: -5px; }
         .seed-hole {
-            position: absolute;
-            width: 22px;
-            height: 8px;
-            background: #1f120b;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            box-shadow: 0 0 0 3px rgba(140, 102, 77, 0.5);
-            pointer-events: none;
-            transition: all 0.2s ease;
+            position: absolute; width: 22px; height: 8px; background: #1a0f0a; border-radius: 50%;
+            transform: translate(-50%, -50%); box-shadow: 0 0 0 3px rgba(140,102,77,0.45); pointer-events: none;
         }
-
-        /* Падающее семечко */
-        .falling-seed {
-            position: fixed;
-            font-size: 18px;
-            pointer-events: none;
-            z-index: 20;
-            animation: seedDrop 0.65s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+        .worm { position: absolute; width: 26px; height: 10px; pointer-events: none; opacity: 0.75; animation: crawl 14s linear infinite alternate; }
+        @keyframes crawl {
+            0% { transform: translateX(-20px) scaleX(1); }
+            49% { transform: translateX(65px) scaleX(1); }
+            50% { transform: translateX(65px) scaleX(-1); }
+            100% { transform: translateX(-20px) scaleX(-1); }
         }
-
-        @keyframes seedDrop {
-            0% { transform: translateY(-40px) rotate(0deg) scale(1.2); opacity: 1; }
-            85% { opacity: 1; }
-            100% { transform: translateY(140px) rotate(180deg) scale(0.6); opacity: 0; }
+        .butterfly { position: absolute; font-size: 18px; pointer-events: none; z-index: 6; animation: flutter 9s ease-in-out infinite alternate; }
+        @keyframes flutter {
+            0% { transform: translate(0, 0) rotate(-10deg); }
+            50% { transform: translate(65px, -22px) rotate(12deg); }
+            100% { transform: translate(125px, -10px) rotate(-8deg); }
         }
-        @keyframes sprout {
-            0% { transform: translateX(-50%) scale(0); }
-            100% { transform: translateX(-50%) scale(1); }
-        }
-        @keyframes breeze {
-            0% { transform: translateX(-50%) rotate(-3deg); }
-            100% { transform: translateX(-50%) rotate(3deg); }
-        }
-
-        /* Нижняя панель ввода (Уютное темное стекло) */
+        .falling-seed { position: fixed; font-size: 16px; pointer-events: none; z-index: 20; animation: seedDrop 0.6s ease-in forwards; }
+        @keyframes seedDrop { 0% { transform: translateY(-40px); opacity: 1; } 100% { transform: translateY(130px) scale(0.5); opacity: 0; } }
+        @keyframes growStem { 0% { transform: translateX(-50%) scaleY(0); opacity: 0; } 100% { transform: translateX(-50%) scaleY(1); opacity: 1; } }
+        @keyframes breeze { 0% { transform: translateX(-50%) rotate(-2.5deg); } 100% { transform: translateX(-50%) rotate(2.5deg); } }
         .controls {
-            background: rgba(24, 18, 15, 0.92);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border-top: 1px solid rgba(255, 255, 255, 0.12);
-            padding: 14px 18px 20px;
-            color: #f5ebe0;
-            z-index: 10;
+            background: rgba(22, 17, 14, 0.94); border-top: 1px solid rgba(255,255,255,0.12);
+            padding: 14px 18px 20px; color: #f5ebe0; z-index: 10;
         }
         textarea {
-            width: 100%; height: 58px;
-            border: 1.5px solid rgba(255, 255, 255, 0.15);
-            border-radius: 14px;
-            padding: 10px 12px;
-            font-size: 14.5px;
-            font-family: inherit;
-            resize: none;
-            outline: none;
-            background: rgba(255, 255, 255, 0.08);
-            color: #fff;
+            width: 100%; height: 56px; border: 1.5px solid rgba(255,255,255,0.15); border-radius: 14px;
+            padding: 10px 12px; font-size: 14.5px; font-family: inherit; resize: none; outline: none;
+            background: rgba(255,255,255,0.08); color: #fff;
         }
-        textarea::placeholder { color: rgba(255, 255, 255, 0.5); }
-        textarea:focus { border-color: #2ecc71; background: rgba(255, 255, 255, 0.12); }
-
+        textarea::placeholder { color: rgba(255,255,255,0.5); }
         .btn-row { display: flex; gap: 10px; margin-top: 10px; }
         .btn-plant {
-            flex: 2;
-            padding: 13px;
-            border: none; border-radius: 14px;
+            flex: 2; padding: 13px; border: none; border-radius: 14px;
             background: linear-gradient(135deg, #27ae60 0%, #16a085 100%);
-            color: white; font-size: 14.5px; font-weight: 600;
-            cursor: pointer;
-            box-shadow: 0 4px 14px rgba(39, 174, 96, 0.35);
+            color: white; font-size: 14.5px; font-weight: 600; cursor: pointer;
         }
-        .btn-plant:active { transform: scale(0.97); }
-        .btn-plant:disabled { opacity: 0.6; }
-
         .btn-share {
-            flex: 1;
-            padding: 13px 10px;
-            border: 1.5px solid rgba(255, 255, 255, 0.2);
-            border-radius: 14px;
-            background: rgba(255, 255, 255, 0.09);
-            color: #f5ebe0; font-size: 14px; font-weight: 600;
-            cursor: pointer;
+            flex: 1; padding: 13px 10px; border: 1.5px solid rgba(255,255,255,0.2); border-radius: 14px;
+            background: rgba(255,255,255,0.09); color: #f5ebe0; font-size: 14px; font-weight: 600; cursor: pointer;
         }
-        .btn-share:active { background: rgba(255, 255, 255, 0.2); }
-
-        .drop {
-            position: fixed; top: -20px;
-            font-size: 18px; pointer-events: none;
-            animation: fall 1s linear forwards; z-index: 15;
-        }
-        @keyframes fall { to { transform: translateY(75vh); opacity: 0; } }
+        .drop { position: fixed; top: -20px; font-size: 16px; pointer-events: none; animation: fall 1s linear forwards; z-index: 15; }
+        @keyframes fall { to { transform: translateY(72vh); opacity: 0; } }
     </style>
 </head>
 <body>
+    <div class="sky-layer sky-night"></div>
+    <div class="sky-layer sky-dawn" id="sky-dawn"></div>
+    <div class="sky-layer sky-day" id="sky-day"></div>
+    <div class="sun" id="sun"></div>
+
     <div class="header">
         <h1 id="title">Засохшая земля...</h1>
         <div class="subtitle" id="subtitle">Коснись почвы, чтобы выбрать место для семечка</div>
@@ -241,6 +120,7 @@
 
     <div class="world">
         <div class="soil-hill" id="soil">
+            <div class="grass-crust" id="grass-crust"></div>
             <div class="soil-hint" id="soil-hint">Нажми на землю, чтобы выкопать лунку для семени поддержки</div>
             <div class="seed-hole" id="seed-hole" style="left: 50%; top: 14%;"></div>
         </div>
@@ -249,11 +129,11 @@
     <div class="controls">
         <textarea id="msg" placeholder="Напиши теплые слова, которые станут семечком..."></textarea>
         <div class="btn-row">
-            <button id="water-btn" class="btn-plant" type="button">🌰 Посадить семя</button>
+            <button id="water-btn" class="btn-plant" type="button">🌱 Посадить семя</button>
             <button id="share-btn" class="btn-share" type="button">🔗 Позвать</button>
         </div>
     </div>
 
-    <script src="/static/app.js?v=4"></script>
+    <script src="/static/app.js?v=5"></script>
 </body>
 </html>
