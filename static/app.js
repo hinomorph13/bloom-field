@@ -291,8 +291,8 @@ if (count === 0) {
 titleEl.innerText = isMyField ? "Поле ждёт рассвета" : "Земля друга ждёт тепла";
 subEl.innerText = "Коснись 3D-поляны и посади первое семечко";
 } else {
-titleEl.innerText = count < 6 ? Рассвет начинается (${count}/6) : (isMyField ? "Твой 3D-сад полон света!" : "Сад друга расцвёл!");
-subEl.innerText = Живых 3D-ростков на поляне: ${count};
+titleEl.innerText = count < 6 ? "Рассвет начинается (" + count + "/6)" : (isMyField ? "Твой 3D-сад полон света!" : "Сад друга расцвёл!");
+subEl.innerText = "Живых 3D-ростков на поляне: " + count;
 data.flowers.forEach((f, idx) => {
 const angle = idx * 2.39996;
 const radius = Math.min(2.3, 0.55 + Math.sqrt(idx) * 0.58);
