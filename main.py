@@ -138,7 +138,7 @@ def validate_warm_message(text: str) -> str:
 
 @app.post("/api/water")
 async def water_field(data: WaterRequest):
-      req.message = validate_warm_message(req.message)  
+    req.message = validate_warm_message(req.message)  
     text = data.message.strip()
     if len(text) < 2:
         raise HTTPException(status_code=400, detail="Напишите хотя бы пару теплых слов")
