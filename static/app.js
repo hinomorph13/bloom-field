@@ -95,7 +95,8 @@ async function loadField() {
     while (world.flowerObjects.length) world.islandGroup.remove(world.flowerObjects.pop());
     while (butterflies.length) world.islandGroup.remove(butterflies.pop());
 
-    const count = data.flowers ? data.flowers.length : 0;
+       const realCount = data.flowers ? data.flowers.length : 0;
+    const count = Number(urlParams.get("demo")) || realCount;
     if (eco) eco.updateCount(count);
     updateAtmosphere(count);
     const titleEl = document.getElementById("title");
@@ -107,13 +108,15 @@ async function loadField() {
     } else {
         titleEl.innerText = count < 6 ? "Рассвет начинается (" + count + "/6)" : (isMyField ? "Твой сад полон света!" : "Сад друга расцвёл!");
         subEl.innerText = "Живых ростков на поляне: " + count;
-        data.flowers.forEach((f, idx) => {
+                for (let idx = 0; idx < count; idx++) {
+            const f = data.flowers?.at(idx) || { message: "Тестовый росток #" + (idx + 1), sender_name: "Проверка" };
             const angle = idx * 2.39996;
             const radius = Math.min(2.8, 0.65 + Math.sqrt(idx) * 0.65);
             const fx = Math.cos(angle) * radius;
             const fz = Math.sin(angle) * radius;
             world.addFlower(f, idx, new THREE.Vector3(fx, world.getHillHeight(fx, fz), fz));
-        });
+        }
+
         if (count >= 3) {
             const bfCount = count >= 6 ? 2 : 1;
             for (let i = 0; i < bfCount; i++) spawnButterfly(i);
