@@ -5,6 +5,7 @@ window.createEcoSystem = function(islandGroup, getHillHeight) {
     const trees = new Array();
     const mushrooms = new Array();
     const ants = new Array();
+    const vines = new Array();
 
     function createTree(x, z, scale) {
         const tg = new THREE.Group();
@@ -101,12 +102,90 @@ window.createEcoSystem = function(islandGroup, getHillHeight) {
         ecoGroup.add(ag);
         ants.push(ag);
     }
+    function createVine(startAngle, arcSpan, withGrapes) {
+        const vg = new THREE.Group();
+        const radius = 3.72;
+        const pts = new Array();
+        for (let i = 0; i <= 10; i++) {
+            const a = startAngle + (i / 10) * arcSpan;
+            const vx = Math.cos(a) * radius;
+            const vz = Math.sin(a) * radius;
+            const vy = getHillHeight(vx, vz) + 0.08 + Math.sin(i * 1.1) * 0.16;
+            pts.push(new THREE.Vector3(vx, vy, vz));
+        }
+
+        const vineCurve = new THREE.CatmullRomCurve3(pts);
+        const vineMat = new THREE.MeshStandardMaterial({ color: 0x4d3319, roughness: 0.9 });
+        const branch = new THREE.Mesh(new THREE.TubeGeometry(vineCurve, 20, 0.032, 7, false), vineMat);
+        vg.add(branch);
+
+        // Резные виноградные листья и спиральные усики
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f7d20, roughness: 0.72, side: THREE.DoubleSide });
+        const leafGeo = new THREE.CircleGeometry(0.18, 7);
+        leafGeo.scale(1.15, 0.9, 1);
+
+        for (let i = 1; i < 10; i++) {
+            const p = vineCurve.getPoint(i / 10);
+            const leaf = new THREE.Mesh(leafGeo, leafMat);
+            leaf.position.set(p.x, p.y + 0.05, p.z);
+            leaf.rotation.set(-0.9 + (i % 2) * 0.4, i * 1.3, 0.25);
+            vg.add(leaf);
+
+            // Тонкий завиток-усик
+            if (i % 3 === 0) {
+                const tendril = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.06, 0.008, 6, 12, Math.PI * 1.5),
+                    new THREE.MeshStandardMaterial({ color: 0x65a30d })
+                );
+                tendril.position.set(p.x, p.y + 0.14, p.z);
+                tendril.rotation.y = i;
+                vg.add(tendril);
+            }
+        }
+
+        // Грозди винограда (появляются с 75 сообщений)
+        if (withGrapes) {
+            const grapeMat = new THREE.MeshStandardMaterial({
+                color: 0x581c87, emissive: 0x2e1065, emissiveIntensity: 0.15, roughness: 0.35
+            });
+            const berryGeo = new THREE.SphereGeometry(0.038, 8, 8);
+
+            new Array(0.28, 0.52, 0.76).forEach((tPos, bIdx) => {
+                const bp = vineCurve.getPoint(tPos);
+                const bunch = new THREE.Group();
+                bunch.position.set(bp.x, bp.y - 0.04, bp.z);
+
+                // Собираем ягоды конусом в гроздь
+                const rows = new Array(
+                    { y: -0.02, r: 0.055, n: 6 },
+                    { y: -0.07, r: 0.045, n: 5 },
+                    { y: -0.12, r: 0.03, n: 4 },
+                    { y: -0.17, r: 0.01, n: 2 }
+                );
+                rows.forEach(row => {
+                    for (let k = 0; k < row.n; k++) {
+                        const ba = (k / row.n) * Math.PI * 2 + row.y * 10;
+                        const berry = new THREE.Mesh(berryGeo, grapeMat);
+                        berry.position.set(Math.cos(ba) * row.r, row.y, Math.sin(ba) * row.r);
+                        bunch.add(berry);
+                    }
+                });
+                bunch.userData = { phase: bIdx * 1.5 };
+                vg.add(bunch);
+            });
+        }
+
+        vg.scale.setScalar(0.01);
+        ecoGroup.add(vg);
+        vines.push(vg);
+    }
 
     function updateCount(count) {
         while (ecoGroup.children.length) ecoGroup.remove(ecoGroup.children.at(0));
         trees.length = 0;
         mushrooms.length = 0;
         ants.length = 0;
+        vines.length = 0;
 
         if (count < 50) return;
 
@@ -132,6 +211,12 @@ window.createEcoSystem = function(islandGroup, getHillHeight) {
         for (let a = 0; a < numAnts; a++) {
             createAnt(a);
         }
+             if (count >= 65) {
+         const hasGrapes = count >= 75;
+         createVine(-Math.PI * 0.85, Math.PI * 0.35, hasGrapes); // Левый край заднего фона
+         createVine(-Math.PI * 0.50, Math.PI * 0.35, hasGrapes); // Правый край заднего фона
+     }
+
     }
 
     function animateEco(t) {
@@ -163,7 +248,12 @@ window.createEcoSystem = function(islandGroup, getHillHeight) {
             ant.lookAt(nx, getHillHeight(nx, nz) + 0.025, nz);
             ant.position.y += Math.abs(Math.sin(t * 24 + ant.userData.offsetAngle)) * 0.008;
         });
-    }
-
+    
+        vines.forEach(v => {
+            if (v.scale.x < 1) {
+                v.scale.setScalar(Math.min(1, v.scale.x + 0.02));
+            }
+        });
+ }
     return { updateCount, animateEco };
 };
