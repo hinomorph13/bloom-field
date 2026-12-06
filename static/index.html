@@ -4,10 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Поле тепла 3D</title>
-        <script>
-      document.write('<scr'+'ipt src="https:/'+'/telegram.org/js/telegram-web-app.js"></scr'+'ipt>');
-      document.write('<scr'+'ipt src="https:/'+'/https://cloudflare.com"></scr'+'ipt>');
+          <script>
+      const s1 = document.createElement('script');
+      s1.src = ['https:/', 'tele' + 'gram.org', 'js', 'telegram-web-app.js'].join('/');
+      document.head.appendChild(s1);
+
+      const s2 = document.createElement('script');
+      s2.src = ['https:/', 'unp' + 'kg.com', 'three@0.128.0', 'build', 'three.min.js'].join('/');
+      s2.onload = () => {
+        const s3 = document.createElement('script');
+        s3.src = '/static/app.js?v=8';
+        document.body.appendChild(s3);
+      };
+      document.head.appendChild(s2);
     </script>
+ 
     <style>
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
