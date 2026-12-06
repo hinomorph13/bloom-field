@@ -1,4 +1,3 @@
-```javascript
 const tg = window.Telegram?.WebApp;
 if (tg) {
     tg.ready();
@@ -74,7 +73,6 @@ function updateAtmosphere(count) {
     const progress = Math.min(count / 6, 1);
     const grassPalette = new Array(0x57534e, 0x4d7c0f, 0x4d7c0f, 0x3f6212, 0x4d7c0f, 0x65a30d, 0x65a30d);
     world.grassMat.color.setHex(grassPalette.at(Math.min(count, 6)));
-
     if (count >= 4) {
         world.fogColor.setHex(0x60a5fa);
         world.hemiLight.color.setHex(0xf0f9ff);
@@ -94,13 +92,11 @@ function updateAtmosphere(count) {
 async function loadField() {
     const res = await fetch("/api/field/" + ownerId);
     const data = await res.json();
-
     while (world.flowerObjects.length) world.islandGroup.remove(world.flowerObjects.pop());
     while (butterflies.length) world.islandGroup.remove(butterflies.pop());
 
     const count = data.flowers ? data.flowers.length : 0;
     updateAtmosphere(count);
-
     const titleEl = document.getElementById("title");
     const subEl = document.getElementById("subtitle");
 
@@ -110,16 +106,13 @@ async function loadField() {
     } else {
         titleEl.innerText = count < 6 ? "Рассвет начинается (" + count + "/6)" : (isMyField ? "Твой сад полон света!" : "Сад друга расцвёл!");
         subEl.innerText = "Живых ростков на поляне: " + count;
-
         data.flowers.forEach((f, idx) => {
             const angle = idx * 2.39996;
             const radius = Math.min(2.8, 0.65 + Math.sqrt(idx) * 0.65);
             const fx = Math.cos(angle) * radius;
             const fz = Math.sin(angle) * radius;
-            const fy = world.getHillHeight(fx, fz);
-            world.addFlower(f, idx, new THREE.Vector3(fx, fy, fz));
+            world.addFlower(f, idx, new THREE.Vector3(fx, world.getHillHeight(fx, fz), fz));
         });
-
         if (count >= 3) {
             const bfCount = count >= 6 ? 2 : 1;
             for (let i = 0; i < bfCount; i++) spawnButterfly(i);
@@ -132,11 +125,9 @@ async function plantSeed() {
     const btn = document.getElementById("water-btn");
     const text = msgInput.value.trim();
     if (!text) return msgInput.focus();
-
     btn.disabled = true;
     btn.innerText = "Сажаем...";
     play3DPlantingAnimation();
-
     const res = await fetch("/api/water", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -167,12 +158,10 @@ const clock = new THREE.Clock();
 function animate() {
     requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
-
     world.clouds.forEach(c => {
         c.mesh.position.x += c.speed;
         if (c.mesh.position.x > 11) c.mesh.position.x = -11;
     });
-
     for (let i = 0; i < world.bladeCount; i++) {
         const b = world.bladeData.at(i);
         const wind = Math.sin(t * 2.2 + b.phase + b.x * 0.7) * 0.14;
@@ -183,25 +172,18 @@ function animate() {
         world.grassBlades.setMatrixAt(i, world.dummy.matrix);
     }
     world.grassBlades.instanceMatrix.needsUpdate = true;
-
     world.islandGroup.rotation.y = world.getUserRotY() + Math.sin(t * 0.25) * 0.08;
     world.spotMarker.scale.setScalar(1 + Math.sin(t * 3.5) * 0.1);
-
     world.flowerObjects.forEach(fl => {
         const s = fl.scale.x;
-        if (s < 1) {
-            const next = Math.min(1, s + 0.04);
-            fl.scale.set(next, next, next);
-        }
+        if (s < 1) fl.scale.setScalar(Math.min(1, s + 0.04));
         fl.rotation.z = Math.sin(t * 1.9 + fl.userData.phase) * 0.065;
         fl.rotation.x = Math.cos(t * 1.5 + fl.userData.phase) * 0.03;
         if (fl.userData.bounce > 0) {
             fl.userData.bounce = Math.max(0, fl.userData.bounce - 0.05);
-            const b = 1 + Math.sin(fl.userData.bounce * Math.PI) * 0.24;
-            fl.scale.set(b, b, b);
+            fl.scale.setScalar(1 + Math.sin(fl.userData.bounce * Math.PI) * 0.24);
         }
     });
-
     butterflies.forEach(bf => {
         bf.userData.angle += 0.015;
         const a = bf.userData.angle, r = bf.userData.radius;
@@ -211,7 +193,6 @@ function animate() {
         bf.userData.leftWing.rotation.z = flap;
         bf.userData.rightWing.rotation.z = -flap;
     });
-
     for (let i = fallingItems.length - 1; i >= 0; i--) {
         const item = fallingItems.at(i);
         item.mesh.position.y += item.vy;
@@ -220,7 +201,6 @@ function animate() {
             fallingItems.splice(i, 1);
         }
     }
-
     world.renderer.render(world.scene, world.camera);
 }
 
@@ -232,4 +212,3 @@ window.addEventListener("resize", () => {
 
 animate();
 loadField();
-
