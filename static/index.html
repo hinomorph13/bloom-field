@@ -129,6 +129,30 @@
             transition: transform 0.1s ease;
         }
         .btn-share:active { transform: translateY(3px); }
+                .nav-bar {
+            pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+        }
+        .nav-chip {
+            padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+            color: #e0f2fe; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(12px);
+            border: 1px solid rgba(96, 165, 250, 0.35); cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); transition: transform 0.1s ease;
+        }
+        .nav-chip:active { transform: scale(0.95); }
+        .friends-menu {
+            pointer-events: auto; width: 92%; max-width: 340px; padding: 8px; border-radius: 16px;
+            background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(16px);
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            display: none; flex-direction: column; gap: 6px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+        }
+        .friends-menu.open { display: flex; }
+        .friend-item {
+            padding: 8px 12px; border-radius: 10px; font-size: 13px; color: #f8fafc;
+            background: rgba(30, 41, 59, 0.75); border: none; text-align: left; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
     </style>
 </head>
 <body>
@@ -140,7 +164,10 @@
             <h1 id="title">Поле ждёт рассвета</h1>
         </div>
         <div class="subtitle" id="subtitle">Коснись 3D-поляны, чтобы выбрать место для семечка</div>
-        <div id="note-card">Нажми на любой 3D-цветок, чтобы прочитать тёплые слова</div>
+        <div class="nav-bar" id="nav-bar"></div>
+        <div class="friends-menu" id="friends-menu"></div>
+
+       <div id="note-card">Нажми на любой 3D-цветок, чтобы прочитать тёплые слова</div>
     </div>
 
     <div class="bottom-panel">
