@@ -71,11 +71,12 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
         return Math.cos((r / 4.2) * (Math.PI / 2)) * 0.68 + Math.sin(x * 1.1) * Math.cos(z * 1.1) * 0.08;
     }
 
-    const earthMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(4.05, 1.4, 2.2, 48),
+       const earthMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(4.15, 5.2, 48),
         new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.95 })
     );
-    earthMesh.position.y = -1.1;
+    earthMesh.rotation.x = Math.PI;
+    earthMesh.position.y = -2.55;
     islandGroup.add(earthMesh);
 
     const topGeo = new THREE.SphereGeometry(4.2, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.42);
