@@ -26,7 +26,7 @@ const world = window.createNatureWorld(
         tg?.HapticFeedback?.impactOccurred("light");
     }
 );
-
+const eco = window.createEcoSystem ? window.createEcoSystem(world.islandGroup, world.getHillHeight) : null;
 function spawnButterfly(idx) {
     const bf = new THREE.Group();
     const wingMat = new THREE.MeshStandardMaterial({
@@ -96,6 +96,7 @@ async function loadField() {
     while (butterflies.length) world.islandGroup.remove(butterflies.pop());
 
     const count = data.flowers ? data.flowers.length : 0;
+    if (eco) eco.updateCount(count);
     updateAtmosphere(count);
     const titleEl = document.getElementById("title");
     const subEl = document.getElementById("subtitle");
@@ -201,6 +202,7 @@ function animate() {
             fallingItems.splice(i, 1);
         }
     }
+        if (eco) eco.animateEco(t);
     world.renderer.render(world.scene, world.camera);
 }
 
