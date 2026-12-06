@@ -11,6 +11,64 @@ const currentUser = tg?.initDataUnsafe?.user;
 const ownerId = urlParams.get("owner") || currentUser?.id || 12345;
 const senderName = currentUser?.first_name || "Добрый друг";
 const isMyField = String(ownerId) === String(currentUser?.id);
+const myRealId = currentUser?.id ? String(currentUser.id) : null;
+const STORAGE_KEY = "bloom_visited_fields_v1";
+
+function getSavedFields() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+    catch (e) { return new Array(); }
+}
+
+function saveFriendField(id, label) {
+    if (!id || String(id) === myRealId || String(id) === "12345") return;
+    const list = getSavedFields().filter(item => String(item.id) !== String(id));
+    list.unshift({ id: String(id), label: label || ("Поле #" + String(id).slice(-4)) });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 15)));
+}
+
+function goToField(targetId) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("owner", String(targetId));
+    window.location.href = url.toString();
+}
+
+function renderNavControls() {
+    const navBar = document.getElementById("nav-bar");
+    const menu = document.getElementById("friends-menu");
+    if (!navBar || !menu) return;
+
+    navBar.innerHTML = "";
+    menu.innerHTML = "";
+
+    if (!isMyField && myRealId) {
+        const homeBtn = document.createElement("button");
+        homeBtn.className = "nav-chip";
+        homeBtn.type = "button";
+        homeBtn.innerText = "🏡 Моё поле";
+        homeBtn.onclick = () => goToField(myRealId);
+        navBar.appendChild(homeBtn);
+    }
+
+    const friends = getSavedFields();
+    if (friends.length > 0) {
+        const listBtn = document.createElement("button");
+        listBtn.className = "nav-chip";
+        listBtn.type = "button";
+        listBtn.innerText = "🌿 Сады друзей (" + friends.length + ")";
+        listBtn.onclick = () => menu.classList.toggle("open");
+        navBar.appendChild(listBtn);
+
+        friends.forEach(fr => {
+            const item = document.createElement("button");
+            item.className = "friend-item";
+            item.type = "button";
+            const isCurrent = String(fr.id) === String(ownerId);
+            item.innerHTML = "<span>🌸 " + fr.label + "</span><span>" + (isCurrent ? "Вы здесь" : "Перейти →") + "</span>";
+            item.onclick = () => goToField(fr.id);
+            menu.appendChild(item);
+        });
+    }
+}
 
 let selectedPos = new THREE.Vector3(0, 0.65, 0.5);
 const butterflies = new Array();
@@ -92,6 +150,12 @@ function updateAtmosphere(count) {
 async function loadField() {
     const res = await fetch("/api/field/" + ownerId);
     const data = await res.json();
+        if (!isMyField) {
+        const friendTitle = urlParams.get("name") || ("Сад друга #" + String(ownerId).slice(-4));
+        saveFriendField(ownerId, friendTitle);
+    }
+    renderNavControls();
+
     while (world.flowerObjects.length) world.islandGroup.remove(world.flowerObjects.pop());
     while (butterflies.length) world.islandGroup.remove(butterflies.pop());
 
@@ -137,23 +201,18 @@ async function plantSeed() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ owner_id: Number(ownerId), sender_name: senderName, message: text })
     });
-    if (res.ok) {
+        if (res.ok) {
         msgInput.value = "";
         tg?.HapticFeedback?.notificationOccurred("success");
         setTimeout(() => loadField(), 600);
+    } else {
+        const err = await res.json().catch(() => ({}));
+        const card = document.getElementById("note-card");
+        card.innerText = err.detail || "Напиши искренние слова поддержки, чтобы вырос цветок 🌱";
+        card.classList.add("active-msg");
+        tg?.HapticFeedback?.notificationOccurred("warning");
     }
-    btn.disabled = false;
-    btn.innerText = "🌱 Посадить семя";
-}
 
-function shareField() {
-    const bot = "yourwarmthofheartbot";
-    const link = new Array("https:/", "t.me", bot + "?start=field_" + ownerId).join("/");
-    const text = "Мне сейчас пригодится немного тепла. Посади семечко добрых слов на моём поле 🌱";
-    const url = new Array("https:/", "t.me", "share", "url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)).join("/");
-    if (tg?.openTelegramLink) tg.openTelegramLink(url);
-    else window.open(url, "_blank");
-}
 
 document.getElementById("water-btn").addEventListener("click", plantSeed);
 document.getElementById("share-btn").addEventListener("click", shareField);
