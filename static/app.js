@@ -212,6 +212,15 @@ async function plantSeed() {
         card.classList.add("active-msg");
         tg?.HapticFeedback?.notificationOccurred("warning");
     }
+function shareField() {
+    const bot = "yourwarmthofheartbot";
+    const safeName = encodeURIComponent(senderName).replace(/%/g, "_");
+    const link = new Array("https:/", "t.me", bot + "?start=field_" + ownerId + "__" + safeName).join("/");
+    const text = "Мне сейчас пригодится немного тепла. Посади семечко добрых слов на моём поле 🌱";
+    const url = new Array("https:/", "t.me", "share", "url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)).join("/");
+    if (tg?.openTelegramLink) tg.openTelegramLink(url);
+    else window.open(url, "_blank");
+}
 
 
 document.getElementById("water-btn").addEventListener("click", plantSeed);
