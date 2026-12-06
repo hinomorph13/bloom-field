@@ -102,83 +102,85 @@ window.createEcoSystem = function(islandGroup, getHillHeight) {
         ecoGroup.add(ag);
         ants.push(ag);
     }
-    function createVine(startAngle, arcSpan, withGrapes) {
+       function createVine(isLeft, withGrapes) {
         const vg = new THREE.Group();
-        const radius = 3.72;
+        const side = isLeft ? -1 : 1;
         const pts = new Array();
+
+        // Лоза спускается из верхнего угла неба дугой вдоль края экрана
         for (let i = 0; i <= 10; i++) {
-            const a = startAngle + (i / 10) * arcSpan;
-            const vx = Math.cos(a) * radius;
-            const vz = Math.sin(a) * radius;
-            const vy = getHillHeight(vx, vz) + 0.08 + Math.sin(i * 1.1) * 0.16;
+            const p = i / 10;
+            const vx = side * (4.1 - Math.sin(p * Math.PI * 0.65) * 1.35 + Math.sin(i * 1.4) * 0.18);
+            const vy = 4.3 - p * 4.4;
+            const vz = 1.6 + Math.cos(i * 0.9) * 0.25;
             pts.push(new THREE.Vector3(vx, vy, vz));
         }
 
         const vineCurve = new THREE.CatmullRomCurve3(pts);
         const vineMat = new THREE.MeshStandardMaterial({ color: 0x4d3319, roughness: 0.9 });
-        const branch = new THREE.Mesh(new THREE.TubeGeometry(vineCurve, 20, 0.032, 7, false), vineMat);
-        vg.add(branch);
+        vg.add(new THREE.Mesh(new THREE.TubeGeometry(vineCurve, 24, 0.04, 8, false), vineMat));
 
-        // Резные виноградные листья и спиральные усики
-        const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f7d20, roughness: 0.72, side: THREE.DoubleSide });
-        const leafGeo = new THREE.CircleGeometry(0.18, 7);
-        leafGeo.scale(1.15, 0.9, 1);
+        // Крупные резные виноградные листья (создают живую рамку)
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.68, side: THREE.DoubleSide });
+        const leafGeo = new THREE.CircleGeometry(0.42, 7);
+        leafGeo.scale(1.15, 0.95, 1);
 
-        for (let i = 1; i < 10; i++) {
-            const p = vineCurve.getPoint(i / 10);
+        for (let i = 1; i <= 10; i++) {
+            const pt = vineCurve.getPoint(i / 10);
             const leaf = new THREE.Mesh(leafGeo, leafMat);
-            leaf.position.set(p.x, p.y + 0.05, p.z);
-            leaf.rotation.set(-0.9 + (i % 2) * 0.4, i * 1.3, 0.25);
+            leaf.position.set(pt.x - side * 0.14, pt.y, pt.z + 0.06);
+            leaf.rotation.set(0.15, side * 0.25, side * (0.4 + (i % 2) * 0.35));
             vg.add(leaf);
 
-            // Тонкий завиток-усик
-            if (i % 3 === 0) {
+            // Тонкие закрученные усики
+            if (i % 2 === 0) {
                 const tendril = new THREE.Mesh(
-                    new THREE.TorusGeometry(0.06, 0.008, 6, 12, Math.PI * 1.5),
+                    new THREE.TorusGeometry(0.11, 0.012, 6, 14, Math.PI * 1.6),
                     new THREE.MeshStandardMaterial({ color: 0x65a30d })
                 );
-                tendril.position.set(p.x, p.y + 0.14, p.z);
-                tendril.rotation.y = i;
+                tendril.position.set(pt.x - side * 0.28, pt.y - 0.12, pt.z + 0.05);
+                tendril.rotation.z = i;
                 vg.add(tendril);
             }
         }
 
-        // Грозди винограда (появляются с 75 сообщений)
+        // Тяжёлые грозди винограда, свисающие вниз (появляются с 75 сообщений)
         if (withGrapes) {
             const grapeMat = new THREE.MeshStandardMaterial({
-                color: 0x581c87, emissive: 0x2e1065, emissiveIntensity: 0.15, roughness: 0.35
+                color: 0x581c87, emissive: 0x2e1065, emissiveIntensity: 0.18, roughness: 0.32
             });
-            const berryGeo = new THREE.SphereGeometry(0.038, 8, 8);
+            const berryGeo = new THREE.SphereGeometry(0.068, 10, 10);
 
-            new Array(0.28, 0.52, 0.76).forEach((tPos, bIdx) => {
+            new Array(0.28, 0.55, 0.80).forEach((tPos, bIdx) => {
                 const bp = vineCurve.getPoint(tPos);
                 const bunch = new THREE.Group();
-                bunch.position.set(bp.x, bp.y - 0.04, bp.z);
+                bunch.position.set(bp.x - side * 0.18, bp.y - 0.08, bp.z + 0.12);
 
-                // Собираем ягоды конусом в гроздь
                 const rows = new Array(
-                    { y: -0.02, r: 0.055, n: 6 },
-                    { y: -0.07, r: 0.045, n: 5 },
-                    { y: -0.12, r: 0.03, n: 4 },
-                    { y: -0.17, r: 0.01, n: 2 }
+                    { y: -0.04, r: 0.10, n: 6 },
+                    { y: -0.13, r: 0.08, n: 5 },
+                    { y: -0.22, r: 0.055, n: 4 },
+                    { y: -0.30, r: 0.02, n: 2 }
                 );
                 rows.forEach(row => {
                     for (let k = 0; k < row.n; k++) {
-                        const ba = (k / row.n) * Math.PI * 2 + row.y * 10;
+                        const ba = (k / row.n) * Math.PI * 2 + row.y * 8;
                         const berry = new THREE.Mesh(berryGeo, grapeMat);
                         berry.position.set(Math.cos(ba) * row.r, row.y, Math.sin(ba) * row.r);
                         bunch.add(berry);
                     }
                 });
-                bunch.userData = { phase: bIdx * 1.5 };
+                bunch.userData = { phase: bIdx * 1.7 };
                 vg.add(bunch);
             });
         }
 
-        vg.scale.setScalar(0.01);
-        ecoGroup.add(vg);
+        vg.userData = { phase: isLeft ? 0 : 2.1 };
+        // Прикрепляем к сцене (не к острову), чтобы лозы висели с неба по краям экрана
+        ecoGroup.parent.add(vg);
         vines.push(vg);
     }
+
 
     function updateCount(count) {
         while (ecoGroup.children.length) ecoGroup.remove(ecoGroup.children.at(0));
