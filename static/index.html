@@ -5,40 +5,124 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Поле тепла 3D</title>
     <script src="https://telegram.org"></script>
-    <link rel="stylesheet" href="/static/style.css?v=1">
+    <script src="https://cloudflare.com"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0; height: 100vh; overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex; flex-direction: column; justify-content: space-between;
+            background: radial-gradient(circle at 50% 25%, #1e294b 0%, #0d1224 65%, #070a14 100%);
+            color: #f8fafc; position: relative; transition: background 2s ease;
+        }
+        body.daylight {
+            background: radial-gradient(circle at 50% 20%, #38bdf8 0%, #1d4ed8 65%, #0f172a 100%);
+        }
+        #canvas-container {
+            position: fixed; inset: 0; z-index: 1; cursor: pointer;
+        }
+        .top-ui {
+            position: relative; z-index: 10; padding: 14px 16px 0;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            pointer-events: none;
+        }
+        .status-pill {
+            pointer-events: auto;
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 18px; border-radius: 999px;
+            background: rgba(19, 27, 54, 0.72); backdrop-filter: blur(14px);
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+        }
+        .status-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            background: #38bdf8; box-shadow: 0 0 10px #38bdf8;
+        }
+        .status-pill h1 {
+            margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.3px; color: #fff;
+        }
+        .subtitle {
+            font-size: 12px; color: #94a3b8; text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+        body.daylight .subtitle { color: #e2e8f0; }
+
+        #note-card {
+            pointer-events: auto;
+            width: 92%; max-width: 390px; padding: 12px 16px; border-radius: 18px;
+            background: linear-gradient(180deg, rgba(30, 41, 82, 0.78) 0%, rgba(15, 23, 42, 0.85) 100%);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(147, 197, 253, 0.28);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            text-align: center; font-size: 13.5px; line-height: 1.4; color: #e2e8f0;
+            min-height: 46px; display: flex; align-items: center; justify-content: center;
+            transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+        #note-card.active-msg {
+            border-color: rgba(52, 211, 153, 0.6);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        .bottom-panel {
+            position: relative; z-index: 10;
+            margin: 0 12px 14px; padding: 14px; border-radius: 24px;
+            background: linear-gradient(180deg, rgba(24, 34, 68, 0.86) 0%, rgba(11, 17, 36, 0.94) 100%);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(96, 165, 250, 0.25);
+            box-shadow: 0 -6px 32px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.16);
+        }
+        textarea {
+            width: 100%; height: 54px; border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            padding: 10px 13px; font-size: 14px; font-family: inherit; resize: none; outline: none;
+            background: rgba(9, 13, 28, 0.65); color: #fff;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+            transition: border-color 0.2s;
+        }
+        textarea:focus { border-color: #38bdf8; }
+        textarea::placeholder { color: #64748b; }
+
+        .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-plant {
+            flex: 2; padding: 13px; border: none; border-radius: 15px;
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            box-shadow: 0 5px 0 #065f46, 0 10px 20px rgba(16, 185, 129, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+            color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-plant:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #065f46, 0 5px 12px rgba(16, 185, 129, 0.3);
+        }
+        .btn-plant:disabled { opacity: 0.6; transform: none; }
+
+        .btn-share {
+            flex: 1; padding: 13px 10px; border-radius: 15px;
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            background: linear-gradient(180deg, rgba(59, 130, 246, 0.28) 0%, rgba(29, 78, 216, 0.35) 100%);
+            box-shadow: 0 5px 0 rgba(15, 23, 42, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            color: #e0f2fe; font-size: 14px; font-weight: 700; cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        .btn-share:active { transform: translateY(3px); }
+    </style>
 </head>
 <body>
-    <div class="sky-layer sky-night"></div>
-    <div class="sky-layer sky-dawn" id="sky-dawn"></div>
-    <div class="sky-layer sky-day" id="sky-day"></div>
-    <div class="cloud c1"></div>
-    <div class="cloud c2"></div>
-    <div class="sun" id="sun"></div>
+    <div id="canvas-container"></div>
 
-    <div class="header">
-        <div class="farm-badge" id="title">🌱 Засохшая грядка...</div>
-        <div class="subtitle" id="subtitle">Коснись почвы, чтобы выбрать лунку</div>
-    </div>
-
-    <div id="note-card">Нажми на любой цветок, чтобы прочитать послание</div>
-
-    <div class="world">
-        <div class="soil-bed-wrapper" id="soil">
-            <div class="wood-frame">
-                <div class="soil-hill" id="grass-crust">
-                    <div class="soil-furrows"></div>
-                    <div class="soil-hint" id="soil-hint">Нажми на грядку, чтобы выкопать лунку для семечка</div>
-                    <div class="seed-hole" id="seed-hole" style="left: 50%;"></div>
-                </div>
-            </div>
+    <div class="top-ui">
+        <div class="status-pill">
+            <span class="status-dot"></span>
+            <h1 id="title">Поле ждёт рассвета</h1>
         </div>
+        <div class="subtitle" id="subtitle">Коснись 3D-поляны, чтобы выбрать место для семечка</div>
+        <div id="note-card">Нажми на любой 3D-цветок, чтобы прочитать тёплые слова</div>
     </div>
 
-    <div class="controls">
-        <textarea id="msg" placeholder="Напиши теплые слова, которые станут семечком..."></textarea>
+    <div class="bottom-panel">
+        <textarea id="msg" placeholder="Напиши тёплые слова, которые станут живым 3D-цветком..."></textarea>
         <div class="btn-row">
-            <button id="water-btn" class="btn-3d btn-plant" type="button">🌱 Посадить</button>
-            <button id="share-btn" class="btn-3d btn-share" type="button">🔗 Позвать</button>
+            <button id="water-btn" class="btn-plant" type="button">🌱 Посадить семя</button>
+            <button id="share-btn" class="btn-share" type="button">🔗 Позвать</button>
         </div>
     </div>
 
