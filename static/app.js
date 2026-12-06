@@ -326,13 +326,14 @@ btn.disabled = false;
 btn.innerText = "🌱 Посадить семя";
 }
 function shareField() {
-const bot = "yourwarmthofheartbot";
-const link = https://t.me{bot}?start=field_${ownerId};
-const text = "Мне сейчас пригодится немного тепла. Посади семечко добрых слов на моём 3D-поле 🌱";
-const url = https://t.me{encodeURIComponent(link)}&text=${encodeURIComponent(text)};
-if (tg?.openTelegramLink) tg.openTelegramLink(url);
-else window.open(url, "_blank");
+    const bot = "yourwarmthofheartbot";
+    const link = ["https:/", "t.me", bot + "?start=field_" + ownerId].join("/");
+    const text = "Мне сейчас пригодится немного тепла. Посади семечко добрых слов на моём 3D-поле 🌱";
+    const url = ["https:/", "t.me", "share", "url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)].join("/");
+    if (tg?.openTelegramLink) tg.openTelegramLink(url);
+    else window.open(url, "_blank");
 }
+
 document.getElementById("water-btn").addEventListener("click", plantSeed);
 document.getElementById("share-btn").addEventListener("click", shareField);
 // Главный цикл рендеринга 60 FPS
