@@ -96,9 +96,49 @@ async def get_field(owner_id: int):
         rows = await cursor.fetchall()
         flowers = [dict(row) for row in rows]
         return {"owner_id": owner_id, "flowers": flowers}
+import re
+from fastapi import HTTPException
+
+WARM_ROOTS = (
+    "рядом", "держ", "люб", "обним", "верю", "сил", "тепл", "свет", "хорош",
+    "справ", "получит", "береж", "спасиб", "поддерж", "радост", "счаст",
+    "улыб", "вдохнов", "горж", "цен", "дорог", "друг", "родн", "солнц",
+    "спокой", "мир", "добр", "нежн", "ласк", "побед", "верн", "надежд",
+    "помог", "помощ", "здоров", "уют", "гре", "согре", "лучш", "молод",
+    "умниц", "прекрасн", "чудес", "замечательн", "классн", "крут", "верь",
+    "не груст", "не сдавай", "все будет", "всё будет", "ты сможеш", "ты не од",
+    "поруч", "трима", "коха", "обійм", "вірю", "щир", "дяку", "підтрим",
+    "love", "hug", "care", "support", "proud", "strong", "believe", "warm", "here for you"
+)
+
+def validate_warm_message(text: str) -> str:
+    clean = " ".join(text.strip().split())
+    letters = re.findall(r"[а-яА-ЯёЁіІїЇєЄa-zA-Z]", clean)
+
+    if len(letters) < 4:
+        raise HTTPException(
+            status_code=400,
+            detail="Напиши хотя бы несколько настоящих слов поддержки 🌱"
+        )
+
+    if re.search(r"(.)\1{3,}", clean.lower()):
+        raise HTTPException(
+            status_code=400,
+            detail="Похоже на случайный набор букв — поделись искренним теплом 💛"
+        )
+
+    low = clean.lower()
+    if not any(root in low for root in WARM_ROOTS):
+        raise HTTPException(
+            status_code=400,
+            detail="Добавь в сообщение немного тепла, заботы или слов поддержки ✨"
+        )
+
+    return clean
 
 @app.post("/api/water")
 async def water_field(data: WaterRequest):
+      req.message = validate_warm_message(req.message)  
     text = data.message.strip()
     if len(text) < 2:
         raise HTTPException(status_code=400, detail="Напишите хотя бы пару теплых слов")
