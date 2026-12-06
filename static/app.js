@@ -12,13 +12,12 @@ const ownerId = urlParams.get("owner") || currentUser?.id || 12345;
 const senderName = currentUser?.first_name || "Добрый друг";
 const isMyField = String(ownerId) === String(currentUser?.id);
 
-// --- НАСТРОЙКА 3D СЦЕНЫ (THREE.JS) ---
 const container = document.getElementById("canvas-container");
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 4.6, 8.2);
-camera.lookAt(0, 0.4, 0);
+camera.position.set(0, 4.6, 8.4);
+camera.lookAt(0, 0.3, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -27,8 +26,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
-// Освещение
-const ambientLight = new THREE.AmbientLight(0x8ba4f9, 0.75);
+const ambientLight = new THREE.AmbientLight(0x8ba4f9, 0.85);
 scene.add(ambientLight);
 
 const sunLight = new THREE.DirectionalLight(0xfff3c4, 1.35);
@@ -42,7 +40,6 @@ const rimLight = new THREE.PointLight(0x38bdf8, 1.2, 15);
 rimLight.position.set(-4, 3, -4);
 scene.add(rimLight);
 
-// 3D Солнце на фоне
 const sunMesh = new THREE.Mesh(
     new THREE.SphereGeometry(0.9, 24, 24),
     new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0 })
@@ -50,58 +47,71 @@ const sunMesh = new THREE.Mesh(
 sunMesh.position.set(3.2, 2.2, -5.5);
 scene.add(sunMesh);
 
-// Группа всего 3D-острова (для плавного покачивания)
 const islandGroup = new THREE.Group();
 scene.add(islandGroup);
 
-// Земля (нижняя конусная полусфера)
-const earthGeo = new THREE.CylinderGeometry(3.2, 1.2, 2.2, 36);
-const earthMat = new THREE.MeshStandardMaterial({
-    color: 0x3e2723, roughness: 0.9, metalness: 0.05
-});
-const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+const earthMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.2, 1.2, 2.2, 36),
+    new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.9, metalness: 0.05 })
+);
 earthMesh.position.y = -1.15;
 earthMesh.receiveShadow = true;
 islandGroup.add(earthMesh);
 
-// Травяная поляна сверху (интерактивная поверхность)
-const grassGeo = new THREE.CylinderGeometry(3.25, 3.25, 0.28, 36);
-const grassMat = new THREE.MeshStandardMaterial({
-    color: 0x6d594a, roughness: 0.75, metalness: 0.05
-});
-const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+const grassMat = new THREE.MeshStandardMaterial({ color: 0x6d594a, roughness: 0.75, metalness: 0.05 });
+const grassMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.25, 3.25, 0.28, 36),
+    grassMat
+);
 grassMesh.position.y = 0;
 grassMesh.receiveShadow = true;
 islandGroup.add(grassMesh);
 
-// Светящееся кольцо-лунка для выбора места посадки
-const markerGeo = new THREE.RingGeometry(0.18, 0.27, 28);
-const markerMat = new THREE.MeshBasicMaterial({
-    color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.85
-});
-const spotMarker = new THREE.Mesh(markerGeo, markerMat);
+const spotMarker = new THREE.Mesh(
+    new THREE.RingGeometry(0.18, 0.27, 28),
+    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+);
 spotMarker.rotation.x = -Math.PI / 2;
 spotMarker.position.set(0, 0.155, 0.4);
 islandGroup.add(spotMarker);
 
 let selectedPos = new THREE.Vector3(0, 0.14, 0.4);
-let flowerObjects = [];
-let butterflies = [];
-let fallingItems = [];
+let flowerObjects = new Array();
+let butterflies = new Array();
+let fallingItems = new Array();
 
-// Raycaster для кликов по 3D-поляне и цветам
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
+let isDragging = false;
+let prevX = 0;
+let downX = 0;
+let userRotY = 0;
 
 container.addEventListener("pointerdown", (e) => {
+    isDragging = true;
+    prevX = e.clientX;
+    downX = e.clientX;
+});
+
+window.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - prevX;
+    prevX = e.clientX;
+    userRotY += dx * 0.008;
+});
+
+window.addEventListener("pointerup", (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (Math.abs(e.clientX - downX) > 6) return;
+
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
-    // 1. Проверяем клик по уже выросшему 3D-цветку
     const hitFlowers = raycaster.intersectObjects(flowerObjects, true);
     if (hitFlowers.length > 0) {
-        let obj = hitFlowers[0].object;
+        let obj = hitFlowers.at(0).object;
         while (obj && !obj.userData?.flowerData) obj = obj.parent;
         if (obj?.userData?.flowerData) {
             const f = obj.userData.flowerData;
@@ -114,12 +124,10 @@ container.addEventListener("pointerdown", (e) => {
         }
     }
 
-    // 2. Проверяем клик по 3D-поляне для выбора лунки
     const hitGrass = raycaster.intersectObject(grassMesh);
     if (hitGrass.length > 0) {
-        const pt = islandGroup.worldToLocal(hitGrass[0].point.clone());
-        const dist = Math.hypot(pt.x, pt.z);
-        if (dist <= 2.75) {
+        const pt = islandGroup.worldToLocal(hitGrass.at(0).point.clone());
+        if (Math.hypot(pt.x, pt.z) <= 2.75) {
             selectedPos.set(pt.x, 0.14, pt.z);
             spotMarker.position.set(pt.x, 0.155, pt.z);
             tg?.HapticFeedback?.selectionChanged();
@@ -127,31 +135,28 @@ container.addEventListener("pointerdown", (e) => {
     }
 });
 
-// Создание объёмного 3D-цветка
 function create3DFlower(flowerData, idx, pos) {
     const group = new THREE.Group();
     group.position.copy(pos);
-    group.userData = { flowerData, phase: idx * 1.3, bounce: 0, targetScale: 1 };
+    group.userData = { flowerData, phase: idx * 1.3, bounce: 0 };
 
-    const palettes = [
+    const palettes = new Array(
         { petal: 0xff6b8b, center: 0xfef08a },
         { petal: 0x38bdf8, center: 0xfde047 },
         { petal: 0xc084fc, center: 0xfef08a },
         { petal: 0xfbbf24, center: 0xf97316 },
         { petal: 0x34d399, center: 0xfef9c3 }
-    ];
-    const col = palettes[idx % palettes.length];
+    );
+    const col = palettes.at(idx % palettes.length);
     const isTall = flowerData.message.length >= 25;
     const stemH = isTall ? 1.15 : 0.8;
 
-    // Холмик земли
     const mound = new THREE.Mesh(
         new THREE.SphereGeometry(0.22, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
         new THREE.MeshStandardMaterial({ color: 0x2b1911, roughness: 1 })
     );
     group.add(mound);
 
-    // Стебель
     const stem = new THREE.Mesh(
         new THREE.CylinderGeometry(0.035, 0.05, stemH, 10),
         new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5 })
@@ -160,7 +165,6 @@ function create3DFlower(flowerData, idx, pos) {
     stem.castShadow = true;
     group.add(stem);
 
-    // Два объёмных листика
     const leafGeo = new THREE.SphereGeometry(0.16, 12, 8);
     leafGeo.scale(1.6, 0.3, 0.8);
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.4 });
@@ -175,7 +179,6 @@ function create3DFlower(flowerData, idx, pos) {
     leaf2.rotation.z = -0.45;
     group.add(leaf2);
 
-    // Головка цветка (бутон + лепестки)
     const head = new THREE.Group();
     head.position.y = stemH;
     head.rotation.x = 0.35;
@@ -208,7 +211,6 @@ function create3DFlower(flowerData, idx, pos) {
     flowerObjects.push(group);
 }
 
-// 3D-бабочка
 function spawnButterfly(idx) {
     const bf = new THREE.Group();
     const wingMat = new THREE.MeshStandardMaterial({
@@ -231,7 +233,6 @@ function spawnButterfly(idx) {
     butterflies.push(bf);
 }
 
-// Анимация падения 3D-семечка и капель
 function play3DPlantingAnimation() {
     const seed = new THREE.Mesh(
         new THREE.SphereGeometry(0.11, 12, 12),
@@ -257,11 +258,10 @@ function play3DPlantingAnimation() {
     }
 }
 
-// Смена атмосферы (трава + солнце)
 function updateAtmosphere(count) {
     const progress = Math.min(count / 6, 1);
-    const grassPalette = [0x6d594a, 0x656d4a, 0x588157, 0x3a9d5d, 0x22c55e, 0x16a34a, 0x10b981];
-    grassMat.color.setHex(grassPalette[Math.min(count, 6)]);
+    const grassPalette = new Array(0x6d594a, 0x656d4a, 0x588157, 0x3a9d5d, 0x22c55e, 0x16a34a, 0x10b981);
+    grassMat.color.setHex(grassPalette.at(Math.min(count, 6)));
 
     if (count > 0) {
         sunMesh.material.opacity = Math.min(0.4 + progress * 0.6, 1);
@@ -273,17 +273,19 @@ function updateAtmosphere(count) {
     document.body.classList.toggle("daylight", count >= 4);
 }
 
-// Загрузка данных с сервера
 async function loadField() {
     const res = await fetch(`/api/field/${ownerId}`);
     const data = await res.json();
-flowerObjects.forEach(obj => islandGroup.remove(obj));
-flowerObjects = [];
-butterflies.forEach(bf => islandGroup.remove(bf));
-butterflies = [];
-const count = data.flowers ? data.flowers.length : 0;
-updateAtmosphere(count);
-const titleEl = document.getElementById("title");
+
+    flowerObjects.forEach(obj => islandGroup.remove(obj));
+    flowerObjects = new Array();
+    butterflies.forEach(bf => islandGroup.remove(bf));
+    butterflies = new Array();
+
+    const count = data.flowers ? data.flowers.length : 0;
+    updateAtmosphere(count);
+
+    const titleEl = document.getElementById("title");
 const subEl = document.getElementById("subtitle");
 if (count === 0) {
 titleEl.innerText = isMyField ? "Поле ждёт рассвета" : "Земля друга ждёт тепла";
@@ -292,7 +294,6 @@ subEl.innerText = "Коснись 3D-поляны и посади первое �
 titleEl.innerText = count < 6 ? Рассвет начинается (${count}/6) : (isMyField ? "Твой 3D-сад полон света!" : "Сад друга расцвёл!");
 subEl.innerText = Живых 3D-ростков на поляне: ${count};
 data.flowers.forEach((f, idx) => {
-// Распределяем цветы красиво по спирали Фибоначчи, чтобы не слипались
 const angle = idx * 2.39996;
 const radius = Math.min(2.3, 0.55 + Math.sqrt(idx) * 0.58);
 const pos = new THREE.Vector3(Math.cos(angle) * radius, 0.14, Math.sin(angle) * radius);
@@ -326,25 +327,21 @@ btn.disabled = false;
 btn.innerText = "🌱 Посадить семя";
 }
 function shareField() {
-    const bot = "yourwarmthofheartbot";
-    const link = ["https:/", "t.me", bot + "?start=field_" + ownerId].join("/");
-    const text = "Мне сейчас пригодится немного тепла. Посади семечко добрых слов на моём 3D-поле 🌱";
-    const url = ["https:/", "t.me", "share", "url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)].join("/");
-    if (tg?.openTelegramLink) tg.openTelegramLink(url);
-    else window.open(url, "_blank");
+const bot = "yourwarmthofheartbot";
+const link = new Array("https:/", "t.me", bot + "?start=field_" + ownerId).join("/");
+const text = "Мне сейчас пригодится немного тепла. Посади семечко добрых слов на моём 3D-поле 🌱";
+const url = new Array("https:/", "t.me", "share", "url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)).join("/");
+if (tg?.openTelegramLink) tg.openTelegramLink(url);
+else window.open(url, "_blank");
 }
-
 document.getElementById("water-btn").addEventListener("click", plantSeed);
 document.getElementById("share-btn").addEventListener("click", shareField);
-// Главный цикл рендеринга 60 FPS
 const clock = new THREE.Clock();
 function animate() {
 requestAnimationFrame(animate);
 const t = clock.getElapsedTime();
-// Плавное дыхание/вращение 3D-острова
-islandGroup.rotation.y = Math.sin(t * 0.35) * 0.22;
+islandGroup.rotation.y = userRotY + Math.sin(t * 0.35) * 0.12;
 spotMarker.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
-// Рост и покачивание 3D-цветов на ветру
 flowerObjects.forEach((fl) => {
 const s = fl.scale.x;
 if (s < 1) {
@@ -358,7 +355,6 @@ const b = 1 + Math.sin(fl.userData.bounce * Math.PI) * 0.28;
 fl.scale.set(b, b, b);
 }
 });
-// Полёт 3D-бабочек
 butterflies.forEach((bf) => {
 bf.userData.angle += 0.018;
 const a = bf.userData.angle;
@@ -373,9 +369,8 @@ const flap = Math.sin(t * 18) * 0.65;
 bf.userData.leftWing.rotation.z = flap;
 bf.userData.rightWing.rotation.z = -flap;
 });
-// Падающие 3D-семечко и капли
 for (let i = fallingItems.length - 1; i >= 0; i--) {
-const item = fallingItems[i];
+const item = fallingItems.at(i);
 item.mesh.position.y += item.vy;
 if (item.mesh.position.y <= item.targetY) {
 islandGroup.remove(item.mesh);
