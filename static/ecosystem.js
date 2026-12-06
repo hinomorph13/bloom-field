@@ -187,7 +187,7 @@ window.createEcoSystem = function(islandGroup, getHillHeight) {
         trees.length = 0;
         mushrooms.length = 0;
         ants.length = 0;
-        vines.length = 0;
+        while (vines.length) ecoGroup.parent.remove(vines.pop());
 
         if (count < 50) return;
 
@@ -213,11 +213,12 @@ window.createEcoSystem = function(islandGroup, getHillHeight) {
         for (let a = 0; a < numAnts; a++) {
             createAnt(a);
         }
-             if (count >= 65) {
-         const hasGrapes = count >= 75;
-         createVine(-Math.PI * 0.85, Math.PI * 0.35, hasGrapes); // Левый край заднего фона
-         createVine(-Math.PI * 0.50, Math.PI * 0.35, hasGrapes); // Правый край заднего фона
-     }
+                     if (count >= 65) {
+            const hasGrapes = count >= 75;
+            createVine(true, hasGrapes);
+            createVine(false, hasGrapes);
+        }
+
 
     }
 
@@ -251,11 +252,10 @@ window.createEcoSystem = function(islandGroup, getHillHeight) {
             ant.position.y += Math.abs(Math.sin(t * 24 + ant.userData.offsetAngle)) * 0.008;
         });
     
-        vines.forEach(v => {
-            if (v.scale.x < 1) {
-                v.scale.setScalar(Math.min(1, v.scale.x + 0.02));
-            }
+               vines.forEach(v => {
+            v.rotation.z = Math.sin(t * 1.2 + v.userData.phase) * 0.025;
         });
+
  }
     return { updateCount, animateEco };
 };
