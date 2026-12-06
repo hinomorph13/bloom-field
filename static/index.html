@@ -9,19 +9,25 @@
             s1.src = ['https:/', 'tele' + 'gram.org', 'js', 'telegram-web-app.js'].join('/');
       document.head.appendChild(s1);
 
-           const s2 = document.createElement('script');
+             const s2 = document.createElement('script');
       s2.src = ['https:/', 'unp' + 'kg.com', 'three@0.128.0', 'build', 'three.min.js'].join('/');
       s2.onload = () => {
         const sw = document.createElement('script');
-        sw.src = '/static/world.js?v=1';
+        sw.src = '/static/world.js?v=2';
         sw.onload = () => {
-          const s3 = document.createElement('script');
-          s3.src = '/static/app.js?v=11';
-          document.body.appendChild(s3);
+          const se = document.createElement('script');
+          se.src = '/static/ecosystem.js?v=1';
+          se.onload = () => {
+            const s3 = document.createElement('script');
+            s3.src = '/static/app.js?v=12';
+            document.body.appendChild(s3);
+          };
+          document.body.appendChild(se);
         };
         document.body.appendChild(sw);
       };
       document.head.appendChild(s2);
+
 
     </script>
  
