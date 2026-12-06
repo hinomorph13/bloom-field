@@ -16,7 +16,6 @@ DB_PATH = "garden.db"
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
-# Простой фильтр от токсичности (позже можно заменить на ИИ)
 BAD_WORDS = ["дурак", "ненавижу", "умри", "спам", "лох"]
 
 async def init_db():
@@ -42,11 +41,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-# Команда /start в Telegram-боте
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
     args = message.text.split()
-    # Если перешли по ссылке друга (?start=field_12345) — открываем поле этого друга
     if len(args) > 1 and args[1].startswith("field_"):
         target_id = args[1].replace("field_", "")
         url = f"{WEBAPP_URL}?owner={target_id}"
@@ -66,31 +63,21 @@ async def cmd_start(message: types.Message):
     ]])
     await message.answer(msg_text, reply_markup=kb)
 
-        "Привет! Это твое тихое поле.\n"
-        "Когда тебе тяжело — поделись ссылкой на него с близкими. "
-        "Каждое теплое слово превратится здесь в живой цветок.",
-        reply_markup=kb
-    )
-
-# Прием обновлений от Telegram (Webhook)
 @app.post("/webhook")
 async def telegram_webhook(request: Request):
     update = types.Update.model_validate(await request.json(), context={"bot": bot})
     await dp.feed_update(bot, update)
     return {"ok": True}
 
-# Проверка работы сервера (для пинга, чтобы Render не засыпал)
 @app.get("/health")
 async def health_check():
     return {"status": "alive"}
 
-# Модель данных при отправке поддержки
 class WaterRequest(BaseModel):
     owner_id: int
     sender_name: str
     message: str
 
-# Получить состояние поля
 @app.get("/api/field/{owner_id}")
 async def get_field(owner_id: int):
     async with aiosqlite.connect(DB_PATH) as db:
@@ -103,17 +90,15 @@ async def get_field(owner_id: int):
         flowers = [dict(row) for row in rows]
         return {"owner_id": owner_id, "flowers": flowers}
 
-# Полить поле (отправить слово поддержки)
 @app.post("/api/water")
 async def water_field(data: WaterRequest):
     text = data.message.strip()
     if len(text) < 2:
         raise HTTPException(status_code=400, detail="Напишите хотя бы пару теплых слов")
-    
+
     if any(word in text.lower() for word in BAD_WORDS):
         raise HTTPException(status_code=400, detail="Пожалуйста, используйте только бережные слова")
 
-    # Чем длиннее сообщение, тем пышнее растение
     flower_type = "🌸" if len(text) < 30 else ("🌻" if len(text) < 80 else "🌳")
 
     async with aiosqlite.connect(DB_PATH) as db:
@@ -123,7 +108,6 @@ async def water_field(data: WaterRequest):
         )
         await db.commit()
 
-    # Уведомляем владельца поля в Telegram
     try:
         await bot.send_message(
             chat_id=data.owner_id,
@@ -134,7 +118,6 @@ async def water_field(data: WaterRequest):
 
     return {"status": "ok", "flower_type": flower_type}
 
-# Отдача фронтенда
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get("/")
