@@ -45,13 +45,27 @@ app = FastAPI(lifespan=lifespan)
 # Команда /start в Telegram-боте
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
-    user_id = message.from_user.id
-    # Передаем ID владельца поля в URL, чтобы можно было делиться ссылкой
-    url = f"{WEBAPP_URL}?owner={user_id}"
+    args = message.text.split()
+    # Если перешли по ссылке друга (?start=field_12345) — открываем поле этого друга
+    if len(args) > 1 and args[1].startswith("field_"):
+        target_id = args[1].replace("field_", "")
+        url = f"{WEBAPP_URL}?owner={target_id}"
+        btn_text = "💧 Полить поле друга"
+        msg_text = "Друг поделился с тобой своим тихим полем.\nНапиши ему пару теплых слов — и на его земле расцветет живой цветок!"
+    else:
+        url = f"{WEBAPP_URL}?owner={message.from_user.id}"
+        btn_text = "🌱 Открыть мое поле"
+        msg_text = (
+            "Привет! Это твое тихое поле.\n"
+            "Когда тебе тяжело — нажми «Позвать» внутри поля и отправь ссылку близким. "
+            "Каждое теплое слово превратится здесь в живой цветок."
+        )
+
     kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="🌱 Открыть мое поле", web_app=WebAppInfo(url=url))
+        InlineKeyboardButton(text=btn_text, web_app=WebAppInfo(url=url))
     ]])
-    await message.answer(
+    await message.answer(msg_text, reply_markup=kb)
+
         "Привет! Это твое тихое поле.\n"
         "Когда тебе тяжело — поделись ссылкой на него с близкими. "
         "Каждое теплое слово превратится здесь в живой цветок.",
