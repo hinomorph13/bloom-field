@@ -1,0 +1,220 @@
+window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
+    const scene = new THREE.Scene();
+    const fogColor = new THREE.Color(0x1b2b44);
+    scene.fog = new THREE.FogExp2(fogColor, 0.042);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(0, 3.1, 8.6);
+    camera.lookAt(0, 0.65, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffedd5, 1.5);
+    sunLight.position.set(6, 10, 5);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    scene.add(sunLight);
+
+    const sunGroup = new THREE.Group();
+    const sunCore = new THREE.Mesh(
+        new THREE.SphereGeometry(1.1, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.9, fog: false })
+    );
+    const sunHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(2.1, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.22, fog: false })
+    );
+    sunGroup.add(sunCore, sunHalo);
+    sunGroup.position.set(4.5, 3.8, -14);
+    scene.add(sunGroup);
+
+    const clouds = new Array();
+    const cloudMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.82, fog: true });
+    const puffs = new Array(
+        { x: 0, y: 0, z: 0, r: 0.85 }, { x: -0.75, y: -0.15, z: 0.1, r: 0.62 },
+        { x: 0.8, y: -0.1, z: -0.05, r: 0.68 }, { x: 0.25, y: 0.35, z: 0.1, r: 0.58 }
+    );
+    new Array(
+        { x: -5.5, y: 4.4, z: -10, s: 1.25 }, { x: 1.5, y: 5.1, z: -12, s: 1.45 },
+        { x: 6.2, y: 3.9, z: -9, s: 1.1 }, { x: -2.2, y: 3.6, z: -7.5, s: 0.85 }
+    ).forEach(c => {
+        const cg = new THREE.Group();
+        puffs.forEach(p => {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(p.r, 12, 10), cloudMat);
+            m.position.set(p.x, p.y, p.z);
+            m.scale.set(1.2, 0.72, 0.9);
+            cg.add(m);
+        });
+        cg.position.set(c.x, c.y, c.z);
+        cg.scale.setScalar(c.s);
+        scene.add(cg);
+        clouds.push({ mesh: cg, speed: 0.004 + Math.random() * 0.004 });
+    });
+
+    const islandGroup = new THREE.Group();
+    scene.add(islandGroup);
+
+    function getHillHeight(x, z) {
+        const r = Math.hypot(x, z);
+        if (r > 4.2) return -1.5;
+        return Math.cos((r / 4.2) * (Math.PI / 2)) * 0.68 + Math.sin(x * 1.1) * Math.cos(z * 1.1) * 0.08;
+    }
+
+    const earthMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.05, 1.4, 2.2, 48),
+        new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.95 })
+    );
+    earthMesh.position.y = -1.1;
+    islandGroup.add(earthMesh);
+
+    const topGeo = new THREE.SphereGeometry(4.2, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.42);
+    const posAttr = topGeo.attributes.position;
+    for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i), vy = posAttr.getY(i), vz = posAttr.getZ(i);
+        posAttr.setY(i, vy > 0 ? getHillHeight(vx, vz) : vy * 0.35);
+    }
+    topGeo.computeVertexNormals();
+
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.9 });
+    const grassMesh = new THREE.Mesh(topGeo, grassMat);
+    grassMesh.receiveShadow = true;
+    islandGroup.add(grassMesh);
+
+    const bladeCount = 600;
+    const bladeGeo = new THREE.ConeGeometry(0.032, 0.28, 4);
+    bladeGeo.translate(0, 0.14, 0);
+    const grassBlades = new THREE.InstancedMesh(bladeGeo, new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.85 }), bladeCount);
+    const dummy = new THREE.Object3D();
+    const bladeData = new Array();
+
+    for (let i = 0; i < bladeCount; i++) {
+        const a = Math.random() * Math.PI * 2, rad = Math.sqrt(Math.random()) * 3.75;
+        const bx = Math.cos(a) * rad, bz = Math.sin(a) * rad, by = getHillHeight(bx, bz) - 0.02;
+        const sc = 0.65 + Math.random() * 0.85, ry = Math.random() * Math.PI * 2, tilt = (Math.random() - 0.5) * 0.35;
+        dummy.position.set(bx, by, bz);
+        dummy.rotation.set(tilt, ry, tilt);
+        dummy.scale.set(1, sc, 1);
+        dummy.updateMatrix();
+        grassBlades.setMatrixAt(i, dummy.matrix);
+        grassBlades.setColorAt(i, new THREE.Color().setHSL(0.24 + (Math.random() - 0.5) * 0.05, 0.65, 0.32 + Math.random() * 0.14));
+        bladeData.push({ x: bx, y: by, z: bz, sc, ry, tilt, phase: Math.random() * 6.28 });
+    }
+    grassBlades.instanceMatrix.needsUpdate = true;
+    if (grassBlades.instanceColor) grassBlades.instanceColor.needsUpdate = true;
+    islandGroup.add(grassBlades);
+
+    const spotMarker = new THREE.Mesh(
+        new THREE.RingGeometry(0.16, 0.24, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+    );
+    spotMarker.rotation.x = -Math.PI / 2;
+    spotMarker.position.set(0, getHillHeight(0, 0.5) + 0.03, 0.5);
+    islandGroup.add(spotMarker);
+
+    const flowerObjects = new Array();
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let isDragging = false, prevX = 0, downX = 0, userRotY = 0;
+
+    container.addEventListener("pointerdown", e => { isDragging = true; prevX = e.clientX; downX = e.clientX; });
+    window.addEventListener("pointermove", e => { if (isDragging) { userRotY += (e.clientX - prevX) * 0.007; prevX = e.clientX; } });
+    window.addEventListener("pointerup", e => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (Math.abs(e.clientX - downX) > 6) return;
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const hitF = raycaster.intersectObjects(flowerObjects, true);
+        if (hitF.length > 0) {
+            let obj = hitF.at(0).object;
+            while (obj && !obj.userData?.flowerData) obj = obj.parent;
+            if (obj?.userData?.flowerData) { obj.userData.bounce = 1.0; onSelectFlower(obj.userData.flowerData); return; }
+        }
+        const hitG = raycaster.intersectObject(grassMesh);
+        if (hitG.length > 0) {
+            const pt = islandGroup.worldToLocal(hitG.at(0).point.clone());
+            if (Math.hypot(pt.x, pt.z) <= 3.3) {
+                const h = getHillHeight(pt.x, pt.z);
+                spotMarker.position.set(pt.x, h + 0.03, pt.z);
+                onSelectSpot(new THREE.Vector3(pt.x, h, pt.z));
+            }
+        }
+    });
+
+    function addFlower(flowerData, idx, pos) {
+        const group = new THREE.Group();
+        group.position.copy(pos);
+        group.userData = { flowerData, phase: idx * 1.7, bounce: 0 };
+
+        const palettes = new Array(
+            { petal: 0xfffbeb, center: 0xf59e0b, n: 9 },
+            { petal: 0xf43f5e, center: 0x1e1b4b, n: 6 },
+            { petal: 0x60a5fa, center: 0xfef08a, n: 6 },
+            { petal: 0xfbbf24, center: 0x78350f, n: 7 },
+            { petal: 0xe879f9, center: 0xfef9c3, n: 8 }
+        );
+        const col = palettes.at(idx % palettes.length);
+        const stemH = flowerData.message.length >= 25 ? 1.15 : 0.85;
+        const bx = Math.sin(idx * 2.1) * 0.14, bz = Math.cos(idx * 1.7) * 0.14;
+
+        const curve = new THREE.CatmullRomCurve3(new Array(
+            new THREE.Vector3(0, 0, 0), new THREE.Vector3(bx * 0.5, stemH * 0.5, bz * 0.5), new THREE.Vector3(bx, stemH, bz)
+        ));
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.85 });
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.024, 8, false), stemMat));
+
+        const leafGeo = new THREE.SphereGeometry(0.18, 10, 8);
+        leafGeo.scale(0.45, 0.12, 1.8);
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.8, side: THREE.DoubleSide });
+        for (let l = 0; l < 3; l++) {
+            const leaf = new THREE.Mesh(leafGeo, leafMat);
+            const la = (l / 3) * Math.PI * 2 + idx;
+            leaf.position.set(Math.cos(la) * 0.12 + bx * 0.3, 0.15 + l * 0.18, Math.sin(la) * 0.12 + bz * 0.3);
+            leaf.rotation.set(0.45, -la, 0);
+            group.add(leaf);
+        }
+
+        const head = new THREE.Group();
+        head.position.set(bx, stemH, bz);
+        head.rotation.set(0.32, idx * 0.8, bx * 0.5);
+        const centerMesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: col.center, roughness: 0.9 }));
+        centerMesh.scale.set(1, 0.65, 1);
+        head.add(centerMesh);
+
+        const petalGeo = new THREE.SphereGeometry(0.14, 12, 10);
+        petalGeo.scale(0.65, 0.15, 1.55);
+        const petalMat = new THREE.MeshStandardMaterial({ color: col.petal, roughness: 0.72, side: THREE.DoubleSide });
+        for (let i = 0; i < col.n; i++) {
+            const pPivot = new THREE.Group();
+            pPivot.rotation.y = (i / col.n) * Math.PI * 2;
+            const petal = new THREE.Mesh(petalGeo, petalMat);
+            petal.position.set(0, 0.03, 0.18);
+            petal.rotation.x = -0.28;
+            pPivot.add(petal);
+            head.add(pPivot);
+        }
+        group.add(head);
+        group.scale.set(0.01, 0.01, 0.01);
+        islandGroup.add(group);
+        flowerObjects.push(group);
+    }
+
+    return {
+        scene, camera, renderer, islandGroup, sunGroup, hemiLight, fogColor, grassMat,
+        clouds, grassBlades, bladeData, bladeCount, dummy, spotMarker, flowerObjects,
+        getHillHeight, addFlower, getUserRotY: () => userRotY
+    };
+};
