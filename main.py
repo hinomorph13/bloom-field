@@ -51,8 +51,12 @@ app = FastAPI(lifespan=lifespan)
 async def cmd_start(message: types.Message):
     args = message.text.split()
     if len(args) > 1 and args[1].startswith("field_"):
-        target_id = args[1].replace("field_", "")
-        url = f"{WEBAPP_URL}?owner={target_id}"
+            raw = args[1].replace("field_", "", 1)
+            parts = raw.split("__", 1)
+            target_id = parts[0]
+            owner_name = parts[1].replace("_", "%") if len(parts) > 1 else ""
+            url = f"{WEBAPP_URL}?owner={target_id}&name={owner_name}"
+
         btn_text = "💧 Полить грядку друга"
         msg_text = "Друг поделился с тобой своей теплой грядкой.\nНапиши ему пару добрых слов — и на его земле расцветет 3D-цветок!"
     else:
