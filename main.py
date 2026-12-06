@@ -50,7 +50,7 @@ app = FastAPI(lifespan=lifespan)
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
     args = message.text.split()
-           if len(args) > 1 and args[1].startswith("field_"):
+    if len(args) > 1 and args[1].startswith("field_"):
         raw = args[1].replace("field_", "", 1)
         parts = raw.split("__", 1)
         target_id = parts[0]
@@ -58,7 +58,6 @@ async def cmd_start(message: types.Message):
         url = f"{WEBAPP_URL}?owner={target_id}&name={owner_name}"
         btn_text = "🌱 Полить грядку друга"
         msg_text = "Друг поделился с тобой своей теплой грядкой.\nНапиши ему пару добрых слов — и на его земле расцветет 3D-цветок!"
-
     else:
         url = f"{WEBAPP_URL}?owner={message.from_user.id}"
         btn_text = "🌱 Открыть мою грядку"
@@ -67,6 +66,7 @@ async def cmd_start(message: types.Message):
             "Когда тебе тяжело — нажми «Позвать» и отправь ссылку близким. "
             "Каждое теплое слово превратится здесь в живой цветок."
         )
+
 
     kb = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text=btn_text, web_app=WebAppInfo(url=url))
