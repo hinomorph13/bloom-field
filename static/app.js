@@ -212,6 +212,10 @@ async function plantSeed() {
         card.classList.add("active-msg");
         tg?.HapticFeedback?.notificationOccurred("warning");
     }
+        btn.disabled = false;
+    btn.innerText = "🌱 Посадить семя";
+}
+
 function shareField() {
     const bot = "yourwarmthofheartbot";
     const safeName = encodeURIComponent(senderName).replace(/%/g, "_");
