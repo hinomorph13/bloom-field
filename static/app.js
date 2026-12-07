@@ -67,7 +67,7 @@ function renderNavControls() {
             item.onclick = () => goToField(fr.id);
             menu.appendChild(item);
         });
-    
+        }
         const soundBtn = document.createElement("button");
     soundBtn.className = "nav-chip";
     soundBtn.type = "button";
@@ -79,7 +79,7 @@ function renderNavControls() {
         if (window._soundOn) natureAudio.playBirdChirp();
     };
     navBar.appendChild(soundBtn);
-    }
+    
 }
 
 let selectedPos = new THREE.Vector3(0, 0.65, 0.5);
