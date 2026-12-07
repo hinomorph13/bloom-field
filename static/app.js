@@ -67,18 +67,31 @@ function renderNavControls() {
             item.onclick = () => goToField(fr.id);
             menu.appendChild(item);
         });
+    
+        const soundBtn = document.createElement("button");
+    soundBtn.className = "nav-chip";
+    soundBtn.type = "button";
+    soundBtn.innerText = window._soundOn ? "🔊 Звук" : "🔇 Звук";
+    soundBtn.onclick = () => {
+        if (!natureAudio) return;
+        window._soundOn = natureAudio.toggle();
+        soundBtn.innerText = window._soundOn ? "🔊 Звук" : "🔇 Звук";
+        if (window._soundOn) natureAudio.playBirdChirp();
+    };
+    navBar.appendChild(soundBtn);
     }
 }
 
 let selectedPos = new THREE.Vector3(0, 0.65, 0.5);
 const butterflies = new Array();
 const fallingItems = new Array();
-
+const natureAudio = window.createNatureAudio ? window.createNatureAudio() : null;
 const world = window.createNatureWorld(
     document.getElementById("canvas-container"),
     (pos) => { selectedPos.copy(pos); tg?.HapticFeedback?.selectionChanged(); },
     (f) => {
         const card = document.getElementById("note-card");
+        if (natureAudio) natureAudio.playBirdChirp();
         card.innerText = "«" + f.message + "» — " + f.sender_name;
         card.classList.add("active-msg");
         tg?.HapticFeedback?.impactOccurred("light");
