@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import CommandStart
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "")
@@ -45,7 +46,7 @@ async def init_db():
 async def lifespan(app: FastAPI):
     await init_db()
     if BOT_TOKEN and WEBAPP_URL:
-        await bot.set_webhook(url=f"{WEBAPP_URL}/webhook", drop_pending_updates=True)
+        await bot.set_webhook(url=f"{WEBAPP_URL.rstrip('/')}/webhook", drop_pending_updates=True)
     yield
     if db_pool:
         await db_pool.close()
