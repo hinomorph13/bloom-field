@@ -159,7 +159,7 @@ async def water_field(data: WaterRequest):
     flower_type = "🌸" if len(text) < 30 else ("🌻" if len(text) < 80 else "🌳")
     safe_pos_x = max(12, min(88, data.pos_x))
 
-       if not db_pool:
+    if not db_pool:
         raise HTTPException(status_code=500, detail="База данных не подключена")
     async with db_pool.acquire() as conn:
         await conn.execute(
