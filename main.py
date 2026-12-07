@@ -23,7 +23,8 @@ async def init_db():
     global db_pool
     if not DATABASE_URL:
         return
-    db_pool = await asyncpg.create_pool(DATABASE_URL)
+       clean_url = DATABASE_URL.split("?")[0]
+    db_pool = await asyncpg.create_pool(clean_url, ssl="require")
     async with db_pool.acquire() as conn:
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS flowers (
@@ -31,11 +32,12 @@ async def init_db():
                 owner_id BIGINT NOT NULL,
                 sender_name TEXT NOT NULL,
                 message TEXT NOT NULL,
+                flower_type TEXT DEFAULT 'daisy',
                 pos_x INTEGER DEFAULT 50,
-                pos_y INTEGER DEFAULT 50,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -157,12 +159,14 @@ async def water_field(data: WaterRequest):
     flower_type = "🌸" if len(text) < 30 else ("🌻" if len(text) < 80 else "🌳")
     safe_pos_x = max(12, min(88, data.pos_x))
 
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute(
-            "INSERT INTO flowers (owner_id, sender_name, message, flower_type, pos_x) VALUES (?, ?, ?, ?, ?)",
-            (data.owner_id, data.sender_name or "Добрый прохожий", text, flower_type, safe_pos_x)
+       if not db_pool:
+        raise HTTPException(status_code=500, detail="База данных не подключена")
+    async with db_pool.acquire() as conn:
+        await conn.execute(
+            "INSERT INTO flowers (owner_id, sender_name, message, flower_type, pos_x) VALUES ($1, $2, $3, $4, $5)",
+            data.owner_id, data.sender_name or "Добрый прохожий", text, flower_type, safe_pos_x
         )
-        await db.commit()
+
 
     try:
         await bot.send_message(
