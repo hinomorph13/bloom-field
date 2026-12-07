@@ -23,7 +23,7 @@ async def init_db():
     global db_pool
     if not DATABASE_URL:
         return
-       clean_url = DATABASE_URL.split("?")[0]
+    clean_url = DATABASE_URL.split("?")[0]
     db_pool = await asyncpg.create_pool(clean_url, ssl="require")
     async with db_pool.acquire() as conn:
         await conn.execute("""
