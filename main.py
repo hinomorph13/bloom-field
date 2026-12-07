@@ -1,42 +1,41 @@
 import re
 import os
-import aiosqlite
+import asyncpg
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import CommandStart
-from aiogram.types import WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
-WEBAPP_URL = os.getenv("WEBAPP_URL", "").rstrip("/")
-DB_PATH = "garden.db"
+WEBAPP_URL = os.getenv("WEBAPP_URL", "")
+DATABASE_URL = os.getenv("DATABASE_URL", "")
 
-bot = Bot(token=BOT_TOKEN)
+bot = Bot(token=BOT_TOKEN) if BOT_TOKEN else None
 dp = Dispatcher()
+db_pool = None
 
 BAD_WORDS = ["дурак", "ненавижу", "умри", "спам", "лох"]
 
 async def init_db():
-    async with aiosqlite.connect(DB_PATH) as db:
-        await db.execute("""
+    global db_pool
+    if not DATABASE_URL:
+        return
+    db_pool = await asyncpg.create_pool(DATABASE_URL)
+    async with db_pool.acquire() as conn:
+        await conn.execute("""
             CREATE TABLE IF NOT EXISTS flowers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                owner_id INTEGER NOT NULL,
-                sender_name TEXT,
+                id SERIAL PRIMARY KEY,
+                owner_id BIGINT NOT NULL,
+                sender_name TEXT NOT NULL,
                 message TEXT NOT NULL,
-                flower_type TEXT NOT NULL,
-                pos_x INTEGER DEFAULT 50
+                pos_x INTEGER DEFAULT 50,
+                pos_y INTEGER DEFAULT 50,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
-        # Мягкая миграция для существующей базы, если колонки pos_x еще нет
-        try:
-            await db.execute("ALTER TABLE flowers ADD COLUMN pos_x INTEGER DEFAULT 50")
-        except Exception:
-            pass
-        await db.commit()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -44,7 +43,11 @@ async def lifespan(app: FastAPI):
     if BOT_TOKEN and WEBAPP_URL:
         await bot.set_webhook(url=f"{WEBAPP_URL}/webhook", drop_pending_updates=True)
     yield
-    await bot.session.close()
+    if db_pool:
+        await db_pool.close()
+    if bot:
+        await bot.session.close()
+
 
 app = FastAPI(lifespan=lifespan)
 
@@ -92,15 +95,15 @@ class WaterRequest(BaseModel):
 
 @app.get("/api/field/{owner_id}")
 async def get_field(owner_id: int):
-    async with aiosqlite.connect(DB_PATH) as db:
-        db.row_factory = aiosqlite.Row
-        cursor = await db.execute(
-            "SELECT id, sender_name, message, flower_type, pos_x FROM flowers WHERE owner_id = ?",
-            (owner_id,)
+    if not db_pool:
+        return {"owner_id": owner_id, "flowers": []}
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT id, sender_name, message, flower_type, pos_x FROM flowers WHERE owner_id = $1 ORDER BY id ASC",
+            owner_id
         )
-        rows = await cursor.fetchall()
-        flowers = [dict(row) for row in rows]
-        return {"owner_id": owner_id, "flowers": flowers}
+    return {"owner_id": owner_id, "flowers": [dict(r) for r in rows]}
+
 import re
 from fastapi import HTTPException
 
