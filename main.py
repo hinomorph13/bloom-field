@@ -37,6 +37,8 @@ async def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        await conn.execute("ALTER TABLE flowers ADD COLUMN IF NOT EXISTS flower_type TEXT DEFAULT 'daisy'")
+
 
 
 @asynccontextmanager
