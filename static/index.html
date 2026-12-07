@@ -18,9 +18,15 @@
           const se = document.createElement('script');
           se.src = '/static/ecosystem.js?v=4';
           se.onload = () => {
+          const sa = document.createElement('script');
+          sa.src = '/static/audio.js?v=1';
+          sa.onload = () => {
             const s3 = document.createElement('script');
-            s3.src = '/static/app.js?v=14';
+            s3.src = '/static/app.js?v=16';
             document.body.appendChild(s3);
+          };
+          document.body.appendChild(sa);
+
           };
           document.body.appendChild(se);
         };
