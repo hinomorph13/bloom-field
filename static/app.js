@@ -1,3 +1,8 @@
+const tg = window.Telegram?.WebApp;
+if (tg) {
+    tg.ready();
+    tg.expand();
+}
 const urlParams = new URLSearchParams(window.location.search);
 function getTgUser() {
     return window.Telegram?.WebApp?.initDataUnsafe?.user || null;
