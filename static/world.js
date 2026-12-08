@@ -378,7 +378,7 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     }
 
 
-        return {
+          return {
         scene, camera, renderer, islandGroup, sunGroup, sunLight, hemiLight, fogColor, grassMat,
         clouds, grassBlades, bladeData, bladeCount, dummy, spotMarker, flowerObjects,
         getHillHeight, addFlower, getUserRotY: () => userRotY,
@@ -388,4 +388,6 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
             camera.lookAt(0, 0.65, 0);
         }
     };
+};
+
 
