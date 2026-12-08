@@ -1,19 +1,22 @@
-const tg = window.Telegram?.WebApp;
-if (tg) {
-    tg.ready();
-    tg.expand();
-    if (tg.setHeaderColor) try { tg.setHeaderColor('#1e3a5f'); } catch (e) {}
-    if (tg.setBackgroundColor) try { tg.setBackgroundColor('#0f172a'); } catch (e) {}
-}
-
 const urlParams = new URLSearchParams(window.location.search);
 function getTgUser() {
     return window.Telegram?.WebApp?.initDataUnsafe?.user || null;
 }
+
 const currentUser = getTgUser();
-const ownerId = urlParams.get("owner") || currentUser?.id || 12345;
-const isMyField = !urlParams.get("owner") || String(urlParams.get("owner")) === String(currentUser?.id);
+let startOwnerId = null;
+const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param || urlParams.get("tgWebAppStartParam");
+if (startParam && startParam.startsWith("field_")) {
+    startOwnerId = startParam.replace("field_", "").split("__")[0];
+}
+
 const myRealId = currentUser?.id ? String(currentUser.id) : null;
+const ownerId = urlParams.get("owner") || startOwnerId || myRealId || "12345";
+const senderName = currentUser?.first_name || "Добрый друг";
+const isMyField = String(ownerId) === String(myRealId);
+const STORAGE_KEY = "bloom_visited_fields_v1";
+let lastFlowerCount = -1;
+
 
 function getSavedFields() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
@@ -171,13 +174,16 @@ async function loadField() {
         const friendTitle = urlParams.get("name") || ("Сад друга #" + String(ownerId).slice(-4));
         saveFriendField(ownerId, friendTitle);
     }
-    renderNavControls();
+      renderNavControls();
+
+    const realCount = data.flowers ? data.flowers.length : 0;
+    const count = Number(urlParams.get("demo")) || realCount;
+    if (count === lastFlowerCount) return;
+    lastFlowerCount = count;
 
     while (world.flowerObjects.length) world.islandGroup.remove(world.flowerObjects.pop());
     while (butterflies.length) world.islandGroup.remove(butterflies.pop());
 
-       const realCount = data.flowers ? data.flowers.length : 0;
-    const count = Number(urlParams.get("demo")) || realCount;
     if (eco) eco.updateCount(count);
     updateAtmosphere(count);
     const titleEl = document.getElementById("title");
@@ -334,3 +340,5 @@ window.addEventListener("resize", () => {
 
 animate();
 loadField();
+setInterval(loadField, 10000);
+
