@@ -29,7 +29,8 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     sunLight.shadow.mapSize.width = 1024;
     sunLight.shadow.mapSize.height = 1024;
     scene.add(sunLight);
-
+    
+    const sunGroup = new THREE.Group();
     const sunCore = new THREE.Mesh(
         new THREE.SphereGeometry(1.35, 24, 24),
         new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.96, fog: false })
