@@ -7,10 +7,14 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     camera.position.set(0, 3.1, 8.6);
     camera.lookAt(0, 0.65, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const renderer = new THREE.WebGLRenderer({ 
+      antialias: !isMobile, // сглаживание на мобильных сильно сажает FPS
+      powerPreference: "high-performance" 
+    });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(isMobile ? 1.25 : Math.min(window.devicePixelRatio, 1.5));
+    renderer.shadowMap.enabled = !isMobile; // отключаем реальные тени на телефонах (остаётся красивый градиент света)
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -92,7 +96,7 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     grassMesh.receiveShadow = true;
     islandGroup.add(grassMesh);
 
-    const bladeCount = 600;
+    const bladeCount = 350;
     const bladeGeo = new THREE.ConeGeometry(0.032, 0.28, 4);
     bladeGeo.translate(0, 0.14, 0);
     const grassBlades = new THREE.InstancedMesh(bladeGeo, new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.85 }), bladeCount);
