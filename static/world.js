@@ -193,6 +193,43 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let isDragging = false, prevX = 0, downX = 0, userRotY = 0;
+    // --- ПРИБЛИЖЕНИЕ И ОТДАЛЕНИЕ ДВУМЯ ПАЛЬЦАМИ (PINCH-TO-ZOOM) И КОЛЁСИКОМ ---
+    let targetZoom = 1.0;   // 1.0 = стандартный вид, 0.55 = близко, 1.45 = далеко
+    let currentZoom = 1.0;
+    let initialPinchDist = null;
+    let initialZoom = 1.0;
+
+    function getTouchDistance(touches) {
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        return Math.hypot(dx, dy);
+    }
+
+    renderer.domElement.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+            initialPinchDist = getTouchDistance(e.touches);
+            initialZoom = targetZoom;
+        }
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && initialPinchDist) {
+            const currentDist = getTouchDistance(e.touches);
+            const scale = initialPinchDist / currentDist;
+            // Ограничиваем зум от 0.52 (крупный план цветов) до 1.45 (общий вид на горы)
+            targetZoom = Math.min(1.45, Math.max(0.52, initialZoom * scale));
+        }
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchend', () => {
+        initialPinchDist = null;
+    }, { passive: true });
+
+    // Бонус: зум колёсиком мыши для проверки на компьютере
+    renderer.domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        targetZoom = Math.min(1.45, Math.max(0.52, targetZoom + e.deltaY * 0.001));
+    }, { passive: false });
 
     container.addEventListener("pointerdown", e => { isDragging = true; prevX = e.clientX; downX = e.clientX; });
     window.addEventListener("pointermove", e => { if (isDragging) { userRotY += (e.clientX - prevX) * 0.007; prevX = e.clientX; } });
