@@ -49,20 +49,21 @@ function renderNavControls() {
     menu.innerHTML = "";
 
 
-       const realUserId = getTgUser()?.id;
-    if (urlParams.get("owner") && String(urlParams.get("owner")) !== String(realUserId)) {
+        const realUserId = getTgUser()?.id ? String(getTgUser().id) : null;
+    if (String(ownerId) !== String(realUserId) && String(ownerId) !== "12345") {
         const homeBtn = document.createElement("button");
         homeBtn.className = "nav-chip";
         homeBtn.type = "button";
         homeBtn.innerText = "🏡 Моё поле";
         homeBtn.onclick = () => {
-            const target = getTgUser()?.id;
+            const target = getTgUser()?.id || realUserId;
             const url = new URL(window.location.origin + window.location.pathname);
             if (target) url.searchParams.set("owner", String(target));
             window.location.href = url.toString();
         };
         navBar.appendChild(homeBtn);
     }
+
 
     const friends = getSavedFields();
     if (friends.length > 0) {
