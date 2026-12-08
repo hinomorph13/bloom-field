@@ -30,18 +30,39 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     sunLight.shadow.mapSize.height = 1024;
     scene.add(sunLight);
 
-    const sunGroup = new THREE.Group();
     const sunCore = new THREE.Mesh(
-        new THREE.SphereGeometry(1.1, 24, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.9, fog: false })
+        new THREE.SphereGeometry(1.35, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.96, fog: false })
     );
-    const sunHalo = new THREE.Mesh(
+    const sunInnerGlow = new THREE.Mesh(
         new THREE.SphereGeometry(2.1, 24, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.22, fog: false })
+        new THREE.MeshBasicMaterial({ color: 0xfb8500, transparent: true, opacity: 0.35, fog: false })
     );
-    sunGroup.add(sunCore, sunHalo);
-    sunGroup.position.set(4.5, 3.8, -14);
+    const sunOuterGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(3.3, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.14, fog: false })
+    );
+    sunGroup.add(sunCore);
+    sunGroup.add(sunInnerGlow);
+    sunGroup.add(sunOuterGlow);
+
+    const rayGeo = new THREE.PlaneGeometry(0.16, 4.8);
+    const rayMat = new THREE.MeshBasicMaterial({
+        color: 0xffe8a3,
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.DoubleSide,
+        fog: false
+    });
+    for (let i = 0; i < 6; i++) {
+        const ray = new THREE.Mesh(rayGeo, rayMat);
+        ray.rotation.z = (i / 6) * Math.PI;
+        sunGroup.add(ray);
+    }
+
+    sunGroup.position.set(4.5, 2.2, -15);
     scene.add(sunGroup);
+
     // --- ГОРЫ НА ЗАДНЕМ ПЛАНЕ ---
     const mountainsGroup = new THREE.Group();
     const mountainGeo = new THREE.ConeGeometry(1, 1, 6); // 6 граней для стильного low-poly вида и высокого FPS
