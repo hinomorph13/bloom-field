@@ -180,6 +180,52 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     grassBlades.instanceMatrix.needsUpdate = true;
     if (grassBlades.instanceColor) grassBlades.instanceColor.needsUpdate = true;
     islandGroup.add(grassBlades);
+    // --- АККУРАТНЫЙ ДЕРЕВЯННЫЙ ЗАБОР ПО КРАЮ ПОЛЯНЫ ---
+    const fenceGroup = new THREE.Group();
+    const fenceMat = new THREE.MeshStandardMaterial({
+        color: 0x8d5524,
+        roughness: 0.85,
+        flatShading: true
+    });
+
+    const postGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.48, 6);
+    const fenceRadius = 3.95; // точно по кромке зелёного холма
+    const postCount = 30;
+    const posts = [];
+
+    for (let i = 0; i < postCount; i++) {
+        const angle = (i / postCount) * Math.PI * 2;
+        const px = Math.cos(angle) * fenceRadius;
+        const pz = Math.sin(angle) * fenceRadius;
+        const py = getHillHeight(px, pz);
+
+        const post = new THREE.Mesh(postGeo, fenceMat);
+        post.position.set(px, py + 0.18, pz);
+        post.rotation.y = -angle;
+        fenceGroup.add(post);
+        posts.push(new THREE.Vector3(px, py, pz));
+    }
+
+    const railGeo = new THREE.BoxGeometry(1, 0.04, 0.03);
+    for (let i = 0; i < postCount; i++) {
+        const p1 = posts[i];
+        const p2 = posts[(i + 1) % postCount];
+        const dist = p1.distanceTo(p2);
+        const midX = (p1.x + p2.x) * 0.5;
+        const midY = (p1.y + p2.y) * 0.5;
+        const midZ = (p1.z + p2.z) * 0.5;
+        const angleY = Math.atan2(p2.z - p1.z, p2.x - p1.x);
+
+        [0.12, 0.30].forEach((offsetY) => {
+            const rail = new THREE.Mesh(railGeo, fenceMat);
+            rail.scale.x = dist;
+            rail.position.set(midX, midY + offsetY, midZ);
+            rail.rotation.y = -angleY;
+            fenceGroup.add(rail);
+        });
+    }
+
+    islandGroup.add(fenceGroup);
 
     const spotMarker = new THREE.Mesh(
         new THREE.RingGeometry(0.16, 0.24, 32),
