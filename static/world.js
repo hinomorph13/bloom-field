@@ -47,21 +47,26 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     const mountainGeo = new THREE.ConeGeometry(1, 1, 6); // 6 граней для стильного low-poly вида и высокого FPS
     const snowGeo = new THREE.ConeGeometry(0.36, 0.36, 6);
 
-    const farMountainMat = new THREE.MeshStandardMaterial({
-        color: 0x334155,
-        roughness: 0.95,
+        const farMountainMat = new THREE.MeshStandardMaterial({
+        color: 0x6366f1,      // насыщенный сине-фиолетовый хребет в дымке
+        emissive: 0x1e1b4b,   // лёгкое собственное свечение, чтобы не проваливались в тень
+        roughness: 0.85,
         flatShading: true
     });
     const nearMountainMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.9,
+        color: 0x2e7d32,      // сочный лесной зелёный для ближних склонов
+        emissive: 0x0b290e,
+        roughness: 0.8,
         flatShading: true
     });
     const snowMat = new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        roughness: 0.6,
+        color: 0xffffff,
+        emissive: 0x38bdf8,   // лёгкий ледяной голубой отблеск на снегу
+        emissiveIntensity: 0.25,
+        roughness: 0.4,
         flatShading: true
     });
+
 
     const peaks = [
         // Дальний ряд (выше и шире)
@@ -330,6 +335,8 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
         group.add(head);
         group.scale.set(0.01, 0.01, 0.01);
         islandGroup.add(group);
+        group.scale.setScalar(0.62);
+
         flowerObjects.push(group);
     }
 
