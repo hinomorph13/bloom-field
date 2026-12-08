@@ -154,21 +154,57 @@ function play3DPlantingAnimation() {
 
 function updateAtmosphere(count) {
     const progress = Math.min(count / 6, 1);
-    const grassPalette = new Array(0x57534e, 0x4d7c0f, 0x4d7c0f, 0x3f6212, 0x4d7c0f, 0x65a30d, 0x65a30d);
-    world.grassMat.color.setHex(grassPalette.at(Math.min(count, 6)));
-    if (count >= 4) {
-        world.fogColor.setHex(0x60a5fa);
-        world.hemiLight.color.setHex(0xf0f9ff);
-        world.sunGroup.position.y = 4.6;
-    } else if (count > 0) {
-        world.fogColor.setHex(0x2d4a77);
-        world.hemiLight.color.setHex(0xe0f2fe);
-        world.sunGroup.position.y = 2.6 + progress * 2.0;
-    } else {
-        world.fogColor.setHex(0x1b2b44);
-        world.sunGroup.position.y = 1.8;
+
+    // Смена оттенка травы при росте поля
+    const grassPalette = [0x57534e, 0x4d7c0f, 0x4d7c0f, 0x3f6212, 0x4d7c0f, 0x65a30d, 0x65a30d];
+    if (world.grassMat) {
+        world.grassMat.color.setHex(grassPalette[Math.min(count, 6)]);
     }
-    world.scene.fog.color.copy(world.fogColor);
+
+    // Плавный переход неба и тумана: ночь -> рассвет -> утро
+    const nightSky = new THREE.Color(0x0b1021);
+    const dawnSky = new THREE.Color(0x3b2d5e);
+    const daySky = new THREE.Color(0x1b3b6f);
+    const currentSky = new THREE.Color();
+
+    if (progress < 0.5) {
+        currentSky.lerpColors(nightSky, dawnSky, progress * 2);
+    } else {
+        currentSky.lerpColors(dawnSky, daySky, (progress - 0.5) * 2);
+    }
+
+    world.scene.background = currentSky;
+    world.scene.fog.color = currentSky;
+
+    // Восход солнца из-за гор
+    const sunY = -1.8 + progress * 12.3;
+    const sunX = 5.5 - progress * 1.5;
+    if (world.sunGroup) {
+        world.sunGroup.position.set(sunX, sunY, -32);
+
+        const dawnSun = new THREE.Color(0xff5e3a);
+        const daySun = new THREE.Color(0xfef3c7);
+        const dawnHalo = new THREE.Color(0xff8a5b);
+        const dayHalo = new THREE.Color(0xfde68a);
+
+        if (world.sunGroup.children[0]) {
+            world.sunGroup.children[0].material.color.lerpColors(dawnSun, daySun, progress);
+        }
+        if (world.sunGroup.children[1]) {
+            world.sunGroup.children[1].material.color.lerpColors(dawnHalo, dayHalo, progress);
+            world.sunGroup.children[1].material.opacity = 0.15 + progress * 0.2;
+        }
+    }
+
+    if (world.sunLight) {
+        world.sunLight.position.set(sunX, Math.max(sunY + 3.5, 2), 5);
+        world.sunLight.color.lerpColors(new THREE.Color(0xff9e7d), new THREE.Color(0xffedd5), progress);
+        world.sunLight.intensity = 0.4 + progress * 1.1;
+    }
+    if (world.hemiLight) {
+        world.hemiLight.intensity = 0.35 + progress * 0.6;
+    }
+
     document.body.classList.toggle("daylight", count >= 4);
 }
 
