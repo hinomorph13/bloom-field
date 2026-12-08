@@ -45,6 +45,9 @@ function renderNavControls() {
     const navBar = document.getElementById("nav-bar");
     const menu = document.getElementById("friends-menu");
     if (!navBar || !menu) return;
+    navBar.innerHTML = "";
+    menu.innerHTML = "";
+
 
        const realUserId = getTgUser()?.id;
     if (urlParams.get("owner") && String(urlParams.get("owner")) !== String(realUserId)) {
