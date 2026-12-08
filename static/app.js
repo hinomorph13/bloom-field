@@ -174,12 +174,12 @@ async function loadField() {
         const friendTitle = urlParams.get("name") || ("Сад друга #" + String(ownerId).slice(-4));
         saveFriendField(ownerId, friendTitle);
     }
-      renderNavControls();
-
-    const realCount = data.flowers ? data.flowers.length : 0;
+        const realCount = data.flowers ? data.flowers.length : 0;
     const count = Number(urlParams.get("demo")) || realCount;
     if (count === lastFlowerCount) return;
     lastFlowerCount = count;
+
+    renderNavControls();
 
     while (world.flowerObjects.length) world.islandGroup.remove(world.flowerObjects.pop());
     while (butterflies.length) world.islandGroup.remove(butterflies.pop());
