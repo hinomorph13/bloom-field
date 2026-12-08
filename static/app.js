@@ -341,6 +341,7 @@ function animate() {
     }
     world.grassBlades.instanceMatrix.needsUpdate = true;
     world.islandGroup.rotation.y = world.getUserRotY() + Math.sin(t * 0.25) * 0.08;
+        if (world.updateCamera) world.updateCamera();
     world.spotMarker.scale.setScalar(1 + Math.sin(t * 3.5) * 0.1);
     world.flowerObjects.forEach(fl => {
         const s = fl.scale.x;
