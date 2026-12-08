@@ -13,7 +13,7 @@
       s2.src = ['https:/', 'unp' + 'kg.com', 'three@0.128.0', 'build', 'three.min.js'].join('/');
       s2.onload = () => {
         const sw = document.createElement('script');
-        sw.src = '/static/world.js?v=3';
+        sw.src = '/static/world.js?v=5';
         sw.onload = () => {
           const se = document.createElement('script');
           se.src = '/static/ecosystem.js?v=4';
@@ -22,7 +22,7 @@
             sa.src = '/static/audio.js?v=1';
             sa.onload = () => {
               const s3 = document.createElement('script');
-              s3.src = '/static/app.js?v=17';
+              s3.src = '/static/app.js?v=19';
               document.body.appendChild(s3);
             };
             document.body.appendChild(sa);
