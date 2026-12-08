@@ -372,15 +372,20 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
         group.add(head);
         group.scale.set(0.01, 0.01, 0.01);
         islandGroup.add(group);
-        group.scale.setScalar(0.62);
+     
 
         flowerObjects.push(group);
     }
 
 
-    return {
-        scene, camera, renderer, islandGroup, sunGroup, hemiLight, fogColor, grassMat,
+        return {
+        scene, camera, renderer, islandGroup, sunGroup, sunLight, hemiLight, fogColor, grassMat,
         clouds, grassBlades, bladeData, bladeCount, dummy, spotMarker, flowerObjects,
-        getHillHeight, addFlower, getUserRotY: () => userRotY
+        getHillHeight, addFlower, getUserRotY: () => userRotY,
+        updateCamera() {
+            currentZoom += (targetZoom - currentZoom) * 0.12;
+            camera.position.set(0, 3.1 * currentZoom, 8.6 * currentZoom);
+            camera.lookAt(0, 0.65, 0);
+        }
     };
-};
+
