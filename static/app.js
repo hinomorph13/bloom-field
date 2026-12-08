@@ -179,11 +179,11 @@ function updateAtmosphere(count) {
     world.scene.background = currentSky;
     world.scene.fog.color = currentSky;
 
-    // Восход солнца из-за гор
-    const sunY = -1.8 + progress * 12.3;
-    const sunX = 5.5 - progress * 1.5;
+        const sunY = 4.2 + progress * 3.6;
+    const sunX = 4.8 - progress * 1.2;
     if (world.sunGroup) {
-        world.sunGroup.position.set(sunX, sunY, -32);
+        world.sunGroup.position.set(sunX, sunY, -14);
+
 
         const dawnSun = new THREE.Color(0xff5e3a);
         const daySun = new THREE.Color(0xfef3c7);
