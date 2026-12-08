@@ -42,6 +42,63 @@ window.createNatureWorld = function(container, onSelectSpot, onSelectFlower) {
     sunGroup.add(sunCore, sunHalo);
     sunGroup.position.set(4.5, 3.8, -14);
     scene.add(sunGroup);
+    // --- ГОРЫ НА ЗАДНЕМ ПЛАНЕ ---
+    const mountainsGroup = new THREE.Group();
+    const mountainGeo = new THREE.ConeGeometry(1, 1, 6); // 6 граней для стильного low-poly вида и высокого FPS
+    const snowGeo = new THREE.ConeGeometry(0.36, 0.36, 6);
+
+    const farMountainMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        roughness: 0.95,
+        flatShading: true
+    });
+    const nearMountainMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.9,
+        flatShading: true
+    });
+    const snowMat = new THREE.MeshStandardMaterial({
+        color: 0xf8fafc,
+        roughness: 0.6,
+        flatShading: true
+    });
+
+    const peaks = [
+        // Дальний ряд (выше и шире)
+        { x: -16, z: -26, r: 8.5, h: 11.5, far: true, snow: true },
+        { x: -7,  z: -28, r: 10.0, h: 14.0, far: true, snow: true },
+        { x: 3,   z: -27, r: 9.0, h: 12.5, far: true, snow: true },
+        { x: 13,  z: -26, r: 8.5, h: 11.0, far: true, snow: true },
+        { x: 22,  z: -25, r: 7.5, h: 9.5, far: true, snow: false },
+        // Ближний ряд (ниже и темнее для объёма)
+        { x: -19, z: -20, r: 6.5, h: 7.5, far: false, snow: false },
+        { x: -11, z: -21, r: 7.0, h: 8.2, far: false, snow: true },
+        { x: -1,  z: -22, r: 6.5, h: 7.0, far: false, snow: false },
+        { x: 9,   z: -21, r: 7.5, h: 8.8, far: false, snow: true },
+        { x: 18,  z: -20, r: 6.0, h: 7.2, far: false, snow: false }
+    ];
+
+    peaks.forEach((p, idx) => {
+        const peakGroup = new THREE.Group();
+        const mesh = new THREE.Mesh(mountainGeo, p.far ? farMountainMat : nearMountainMat);
+        mesh.scale.set(p.r, p.h, p.r);
+        mesh.position.y = p.h * 0.5 - 3.5;
+        mesh.rotation.y = idx * 0.7;
+        peakGroup.add(mesh);
+
+        if (p.snow) {
+            const snow = new THREE.Mesh(snowGeo, snowMat);
+            snow.scale.set(p.r, p.h, p.r);
+            snow.position.y = p.h * 0.82 - 3.5;
+            snow.rotation.y = idx * 0.7;
+            peakGroup.add(snow);
+        }
+
+        peakGroup.position.set(p.x, 0, p.z);
+        mountainsGroup.add(peakGroup);
+    });
+
+    scene.add(mountainsGroup);
 
     const clouds = new Array();
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.82, fog: true });
