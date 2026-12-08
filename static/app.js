@@ -104,13 +104,17 @@ const natureAudio = window.createNatureAudio ? window.createNatureAudio() : null
 const world = window.createNatureWorld(
     document.getElementById("canvas-container"),
     (pos) => { selectedPos.copy(pos); tg?.HapticFeedback?.selectionChanged(); },
-    (f) => {
+        (f) => {
         const card = document.getElementById("note-card");
-        if (natureAudio) natureAudio.playBirdChirp();
+        const flowerIdx = world.flowerObjects.findIndex(obj => obj.userData?.data === f);
+        if (window.playFlowerNote) {
+            window.playFlowerNote(flowerIdx >= 0 ? flowerIdx : (f.id || 0));
+        }
         card.innerText = "«" + f.message + "» — " + f.sender_name;
         card.classList.add("active-msg");
         tg?.HapticFeedback?.impactOccurred("light");
     }
+
 );
 const eco = window.createEcoSystem ? window.createEcoSystem(world.islandGroup, world.getHillHeight) : null;
 function spawnButterfly(idx) {
