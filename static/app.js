@@ -344,12 +344,12 @@ function animate() {
     world.spotMarker.scale.setScalar(1 + Math.sin(t * 3.5) * 0.1);
     world.flowerObjects.forEach(fl => {
         const s = fl.scale.x;
-        if (s < 1) fl.scale.setScalar(Math.min(1, s + 0.04));
+        if (s < 0.62) fl.scale.setScalar(Math.min(0.62, s + 0.04));
         fl.rotation.z = Math.sin(t * 1.9 + fl.userData.phase) * 0.065;
         fl.rotation.x = Math.cos(t * 1.5 + fl.userData.phase) * 0.03;
         if (fl.userData.bounce > 0) {
             fl.userData.bounce = Math.max(0, fl.userData.bounce - 0.05);
-            fl.scale.setScalar(1 + Math.sin(fl.userData.bounce * Math.PI) * 0.24);
+            fl.scale.setScalar(0.62 * (1 + Math.sin(fl.userData.bounce * Math.PI) * 0.24));
         }
     });
     butterflies.forEach(bf => {
