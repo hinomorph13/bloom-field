@@ -306,13 +306,12 @@ async function plantSeed() {
 
 function shareField() {
     const bot = "yourwarmthofheartbot";
-    const safeName = encodeURIComponent(getTgUser()?.first_name || "Добрый друг").replace(/%/g, "_");
-    const link = new Array("https:/", "t.me", bot + "?start=field_" + ownerId + "__" + safeName).join("/");
+    const liveUser = getTgUser();
+    const inviteId = liveUser?.id ? String(liveUser.id) : String(ownerId);
+    const safeName = encodeURIComponent(liveUser?.first_name || "Добрый друг").replace(/%/g, "_");
+    const link = new Array("https://", "t.me/", bot + "?start=field_" + inviteId + "__" + safeName).join("");
     const text = "Мне сейчас пригодится немного тепла. Посади семечко добрых слов на моём поле 🌱";
-    const url = new Array("https:/", "t.me", "share", "url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text)).join("/");
-    if (tg?.openTelegramLink) tg.openTelegramLink(url);
-    else window.open(url, "_blank");
-}
+
 
 
 
